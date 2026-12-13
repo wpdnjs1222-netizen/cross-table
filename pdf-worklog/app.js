@@ -1,0 +1,593 @@
+
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const keys = ["worker","zone","task","grade","units","checker"];
+  const fields = {worker:"작업자",zone:"담당 구간",task:"실제 작업",grade:"인정등급",units:"공수",checker:"확인자"};
+  const grades = ["", "조공","준기공","기공"];
+  const stages = {waiting:"대기", running:"인식 중", done:"완료", failed:"인식 실패"};
+  const state = () => ({pages:[], fileIds:new Set(), selected:"", conflicts:[], result:null, sequence:0});
+  const work = state();
+  let book = work;
+  let running=false, loading=false, controller=null, previewVersion=0, zoomLevel=1, currentCanvas=null;
+  const inDemo=()=>book!==work;
+  const selected=()=>book.pages.find(p=>p.id===book.selected);
+  const info=text=>{$("info").textContent=text;};
+  const lineMessage=text=>{$("editStatus").textContent=text;};
+  const numberText=n=>n.toLocaleString("ko-KR");
+  const hasText=p=>p.status==="done" && !!p.data?.text;
+  const invalidChars=/[?？□�]|판독\s*불가|식별\s*불가|읽기\s*불가/;
+  const normalize=LogLedger.nameKey;
+  function newElement(tag,text,style){
+    const el=document.createElement(tag);
+    if(text!==undefined)el.textContent=text;
+    if(style)el.className=style;
+    return el;
+  }
+  function option(select,value,text){
+    const el=newElement("option",text);el.value=String(value);select.append(el);
+  }
+  for(let n=1;n<=30;n++){
+    option($("baseNo"),n,"팀"+n);option($("sheetNo"),n,"팀"+n);
+  }
+  $("baseNo").value="1";
+  const services={
+    local:{name:'내 기기'},
+    openai:{name:'OpenAI',url:'https://platform.openai.com/api-keys',path:'OpenAI Platform 로그인 → 프로젝트 선택 → API Keys → Create new secret key → 생성 직후 복사'},
+    gemini:{name:'Google Gemini',url:'https://aistudio.google.com/apikey',path:'Google AI Studio 로그인 → 대시보드 → API Keys → 사용할 프로젝트의 키 복사',note:'키가 없으면 Create API key를 누르고 프로젝트를 선택한 뒤 발급하세요.'},
+    anthropic:{name:'Anthropic Claude',url:'https://platform.claude.com/keys/api-keys',path:'Claude Console 로그인 → API keys → Create key → 이름과 워크스페이스 설정 → 생성 직후 복사'},
+    xai:{name:'xAI Grok',url:'https://console.x.ai/team/default/api-keys',path:'Grok Console 로그인 → 팀 선택 → API Keys → Create API Key → 발급 후 복사'},
+    openrouter:{name:'OpenRouter',url:'https://openrouter.ai/settings/keys',path:'OpenRouter 로그인 → 워크스페이스 선택 → API Keys → Create → 이름과 사용 한도 설정 → 생성 직후 복사'},
+    custom:{name:'사용자 지정 API',path:'사용할 서비스의 개발자 콘솔 로그인 → API Keys 또는 인증 설정 → 키 생성 → 생성 직후 복사',note:'키를 발급한 서비스의 공식 문서에서 요청 주소와 이미지 인식 모델 ID를 확인하세요.'}
+  };
+  let fixedTip=false;
+  function showTip(visible) {
+    $("keyTip").hidden=!visible;
+    if(visible)$("keyTip").classList.toggle("above",($("tipHost").getBoundingClientRect?.().top||0)>($("keyTip").offsetHeight||175)+20);
+    $("how").setAttribute("aria-expanded",String(visible));
+  }
+  function closeTip(){fixedTip=false;showTip(false);}
+  $("tipHost").addEventListener("mouseenter",()=>showTip(true));
+  $("tipHost").addEventListener("mouseleave",()=>{if(!fixedTip)showTip(false);});
+  $("how").addEventListener("focus",()=>showTip(true));
+  $("how").addEventListener("blur",closeTip);
+  $("how").onclick=()=>{fixedTip=!fixedTip;showTip(fixedTip);};
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTip();});
+  document.addEventListener("pointerdown",event=>{if(!$("tipHost").contains(event.target))closeTip();});
+  function clearApiKey(){$("key").value="";$("clearKey").hidden=true;}
+  $("key").oninput=()=>{$("clearKey").hidden=!$("key").value;};
+  $("clearKey").onclick=()=>{clearApiKey();$("key").focus();};
+  window.addEventListener("pagehide",clearApiKey);
+  $("provider").value="local";
+  function configure(){
+    const choice=$("provider").value,service=services[choice],local=choice==="local",custom=choice==="custom";
+    clearApiKey();closeTip();$("model").value="";$("endpoint").value="";
+    $("apiBox").hidden=$("apiTools").hidden=local;
+    $("selectRow").classList.toggle("external",!local);
+    $("advanced").open=custom;
+    $("customURL").hidden=!custom;
+    $("model").placeholder=LogAI.defaults[choice]||"이미지 입력을 지원하는 모델 ID";
+    $("modelHint").textContent=custom?"제공사의 정확한 모델 ID를 입력하세요.":"비워 두면 기본 모델을 사용합니다. 계정에서 이용할 수 없을 때만 변경하세요.";
+    $("tipTitle").textContent=service.name+" API 키 확인방법";
+    $("tipPath").textContent=service.path||"";
+    $("tipNote").textContent=service.note||"발급 화면을 닫아 전체 키가 보이지 않으면 새 키를 만드세요.";
+    $("issueKey").hidden=!service.url;
+    if(service.url)$("issueKey").href=service.url;else $("issueKey").removeAttribute("href");
+    $("usage").classList.toggle("external",!local);
+    $("usage").textContent=local?"PDF는 이 기기에서만 처리합니다. 첫 인식 시 한국어 인식 파일 약 11 MB를 내려받습니다.":
+      "인식 시작 시 "+(custom?"입력한 주소":choice==="openrouter"?"OpenRouter와 해당 모델 제공사":service.name)+"로 대상 쪽의 이미지를 전송합니다. 사용료가 발생할 수 있습니다.";
+    $("key").placeholder=custom?"주소 설정 후 키 입력":"개인 키 입력 · 저장 안 함";
+  }
+  $("provider").onchange=()=>{configure();info("");buttons();};
+  $("endpoint").oninput=clearApiKey;
+  configure();
+  function authorize(queue,provider,key,model,endpoint,replace) {
+    if(provider==="local")return !replace||window.confirm("이 쪽을 기기에서 다시 인식하면 기존 수정 결과를 대체합니다. 계속할까요?");
+    if(!key){info("선택한 AI 서비스의 API 키를 입력해 주세요.");$("key").focus();return false;}
+    let target;
+    try{target=LogAI.destination({provider,model,endpoint});}
+    catch(error){$("advanced").open=true;info(error.message);return false;}
+    if((key.length>=8&&(target.includes(key)||model.includes(key)))||/^(sk-|AIza|xai-)/.test(model)){info("API 키는 키 입력란에만 입력해 주세요.");return false;}
+    const destination=provider==="custom"?target:new URL(target).hostname;
+    const note=provider==="openrouter"?"모델 제공사에도 이미지가 전달됩니다. ":provider==="custom"?"주소와 키 발급처가 일치하는지 확인하세요. ":"";
+    return window.confirm(services[provider].name+"로 "+queue.length+"쪽의 이미지와 API 키를 보낼까요?\n\n전송 주소  "+destination+"\n사용 모델  "+model+"\n\n"+note+"외부 전송이 허용된 문서만 사용하세요. API 이용료가 발생할 수 있습니다."+(replace?"\n다시 인식하면 이 쪽의 기존 수정 결과가 바뀝니다.":""));
+  }
+  $("manual").onclick=()=>{
+    const p=selected();
+    if(!p||p.skip||p.data||running||loading||inDemo())return;
+    p.status="done";p.error="";
+    p.data={date:"",number:Number($("baseNo").value),team:$("baseName").value.trim(),manual:true,uncertain:["date"],reason:"날짜를 입력하고 팀을 확인하세요.",text:"",workers:[{...Object.fromEntries(keys.map(k=>[k,""])),uncertain:["worker"],reason:"직접 입력"}]};
+    showAll();$("sheetDate").focus();
+  };
+  $("unfilter").onclick=()=>{$("onlyIssues").checked=false;showAll();};
+  $("reread").onclick=()=>processBatch("single");
+  $("tryLocal").onclick=()=>processBatch("example");
+
+  function download(name,content,type="text/plain"){
+    const url=URL.createObjectURL(new Blob(["\uFEFF",content],{type:type+";charset=utf-8"}));
+    const link=document.createElement("a");
+    link.href=url;link.download=name;document.body.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),15000);
+  }
+  function saveCsv(kind){
+    if(!book.result?.workers.length)return;
+    const title={daily:"날짜별_팀인원",period:"팀별_누계",workers:"작업자별_작업일보"}[kind];
+    const days=book.result.days;
+    download(title+"_"+days[0].date+"_"+days.at(-1).date+".csv",LogLedger.csv(book.result,kind)+"\r\n","text/csv");
+  }
+  function textOriginal(list){
+    return list.filter(hasText).map(p=>"["+p.source+"]\r\n"+p.data.text).join("\r\n\r\n");
+  }
+  $("allText").onclick=()=>download("작업일보_전체_인식원문.txt",textOriginal(book.pages));
+  $("textOne").onclick=()=>{
+    const page=selected();if(hasText(page))download(page.file.name.replace(/\.pdf$/i,"")+"_"+page.index+"쪽.txt",textOriginal([page]));
+  };
+  for(const kind of ["daily","period","workers"])$(kind+"Csv").onclick=()=>saveCsv(kind);
+
+  function headerIssues(page){
+    if(page.status!=="done"||page.skip)return [];
+    const d=page.data, checks=new Set(d.uncertain);
+    if(!LogLedger.validDate(d.date))checks.add("date");
+    if(!d.number||invalidChars.test(d.team))checks.add("team");
+    return [...checks];
+  }
+  function rowIssues(row){
+    const issues=new Set(row.uncertain);
+    if(!row.worker.trim())issues.add("worker");
+    for(const key of keys)if(invalidChars.test(row[key]))issues.add(key);
+    if(!LogLedger.validUnits(row.units))issues.add("units");
+    if(!grades.includes(row.grade))issues.add("grade");
+    return [...issues];
+  }
+  function collision(page,row){
+    return !row.skip && book.conflicts.some(item=>item.pageIds.includes(page.id)&&normalize(item.worker)===normalize(row.worker));
+  }
+  function hasIssue(page,row){
+    return !row.skip && (rowIssues(row).length>0||collision(page,row));
+  }
+  function activeIssues(page){
+    if(page.skip||page.status!=="done")return false;
+    return !!(headerIssues(page).length || page.data.emptyReview || page.data.workers.some(r=>hasIssue(page,r)));
+  }
+  function statusText(page){
+    if(page.skip)return "제외";
+    if(activeIssues(page))return "확인 필요";
+    return stages[page.status];
+  }
+  function eligible(){
+    return book.pages.filter(p=>!p.skip&&p.status==="done"&&!headerIssues(p).length).map(p=>({
+      id:p.id,source:p.source,date:p.data.date,team:p.data.team,number:p.data.number,
+      workers:p.data.workers.filter(row=>!row.skip&&!rowIssues(row).length)
+    }));
+  }
+  function editPending(page){
+    return !!(page?.headerEdit||page?.data?.workers.some(r=>r.draft));
+  }
+  function refreshNumbers(){
+    const approved=eligible();
+    const complete=LogLedger.build(approved);
+    book.conflicts=complete.conflicts;
+    const start=$("startDate").value,end=$("endDate").value;
+    let result=null;
+    try{result=start||end?LogLedger.build(approved,{start,end}):complete;}
+    catch(error){$("statsMessage").textContent=error.message;}
+    book.result=result;
+    const pending=book.pages.reduce((n,p)=>{
+      if(p.status!=="done"||p.skip)return n;
+      return n+p.data.workers.filter(r=>!r.skip&&(headerIssues(p).length||hasIssue(p,r))).length;
+    },0);
+    $("pending").textContent=numberText(pending);
+    $("days").textContent=numberText(result?.days.length||0);
+    $("heads").textContent=numberText(result?.total.count||0);
+    $("units").textContent=unitsText(result?.total);
+    $("dailyRows").replaceChildren();$("periodRows").replaceChildren();
+    const empty=!result?.total.count;
+    $("emptyStats").hidden=!empty;$("statsTables").hidden=empty;
+    $("workersCsv").disabled=empty;
+    $("allText").disabled=!book.pages.some(hasText);
+    if(!result)return;
+    const notices=[];
+    if(pending)notices.push("확인 대기 행은 반영 후 집계됩니다.");
+    if(result.duplicates)notices.push("같은 날짜의 동일 기록 "+result.duplicates+"행은 중복 집계에서 제외했습니다.");
+    if(result.total.missingUnits)notices.push("공수가 빈 작업자 "+result.total.missingUnits+"명은 인원에만 포함했습니다.");
+    if(book.pages.some(editPending))notices.push("편집 중인 값은 ‘반영’을 누른 뒤 적용됩니다.");
+    $("statsMessage").textContent=notices.join(" ");
+    for(const day of result.days){
+      for(const t of day.teams)addStat("dailyRows",[day.date,"팀"+t.number,t.team],t);
+      addStat("dailyRows",[day.date,"소계",""],day.total,"subtotal");
+    }
+    for(const t of result.teams)addStat("periodRows",["팀"+t.number,t.team],t);
+    if(!empty)addStat("periodRows",["전체 합계",""],result.total,"total");
+    $("unitsHelp").textContent="팀 번호별로 합산합니다. 미분류는 등급이 비어 있는 인원이며, 공수가 전부 비어 있으면 ‘—’로 표시합니다.";
+  }
+  function unitsText(t){return !t||t.count===t.missingUnits?"—":t.units.toLocaleString("ko-KR",{maximumFractionDigits:10});}
+  function addStat(id,labels,t,css){
+    const tr=newElement("tr",undefined,css);
+    labels.forEach(s=>tr.append(newElement("td",s,"left")));
+    for(const n of [t.count,t.helper,t.semi,t.skilled,t.unknown])tr.append(newElement("td",numberText(n)));
+    tr.append(newElement("td",unitsText(t)));$(id).append(tr);
+  }
+  $("allDates").onclick=()=>{$("startDate").value="";$("endDate").value="";refreshNumbers();};
+  $("startDate").onchange=$("endDate").onchange=refreshNumbers;
+
+  function visiblePages(){return $("onlyIssues").checked?book.pages.filter(activeIssues):book.pages;}
+  function selectPage(id){
+    book.selected=id;showAll();
+  }
+  function buttons(){
+    const pages=book.pages,processable=pages.filter(p=>!p.skip);
+    const pending=processable.filter(p=>p.status==="waiting").length;
+    const failed=processable.filter(p=>p.status==="failed").length;
+    const done=processable.filter(p=>p.status==="done").length;
+    const review=pages.filter(activeIssues).length;
+    const busy=running||loading;
+    for(const id of ["pick","files","demo","reset","provider","key","clearKey","endpoint","model","baseNo","baseName"])$(id).disabled=busy||inDemo();
+    $("exitDemo").disabled=busy;$("tryLocal").disabled=busy;
+    $("manual").disabled=busy;$("reread").disabled=busy;
+    $("progress").hidden=!pages.length;
+    $("demo").hidden=inDemo();$("demoBox").hidden=!inDemo();
+    $("reset").disabled=busy||inDemo()||!pages.length;
+    $("start").disabled=busy||!pending||inDemo();
+    $("start").textContent=pending?"대기 "+pending+"쪽 인식 시작":"인식 시작";
+    $("stop").hidden=!running;$("stop").disabled=!!controller?.signal.aborted;
+    $("retry").hidden=!failed||running;$("retry").disabled=busy;
+    $("retry").textContent="실패 "+failed+"쪽 재시도";
+    $("jump").hidden=!review;$("jump").textContent="확인 필요 "+review+"쪽 보기";
+    $("progress").max=processable.length||1;$("progress").value=done+failed;
+    $("progressText").textContent=pages.length?
+      book.fileIds.size+"개 파일 · 전체 "+pages.length+"쪽 · 인식 완료 "+done+"쪽 · 확인 필요 "+review+"쪽"+(failed?" · 인식 실패 "+failed+"쪽":"")+(pages.length!==processable.length?" · 제외 "+(pages.length-processable.length)+"쪽":"")
+      :"PDF를 추가해 주세요.";
+    $("queue").hidden=!pages.length;$("queueSummary").textContent="파일별 진행 상황 · "+pages.length+"쪽";
+    $("queueList").replaceChildren();
+    for(const p of pages){
+      const btn=newElement("button",undefined,p.id===book.selected?"activeRow":"");
+      btn.append(newElement("span",p.source+(p.data?.date?" · "+p.data.date:"")));
+      btn.append(newElement("b",statusText(p),activeIssues(p)||p.status==="failed"?"danger":""));
+      btn.onclick=()=>{$("onlyIssues").checked=false;selectPage(p.id);};
+      $("queueList").append(btn);
+    }
+  }
+  function scale(factor){
+    zoomLevel=Math.max(0.6,Math.min(4,Math.round(factor*100)/100));
+    $("zoom").textContent=Math.round(zoomLevel*100)+"%";
+    if(currentCanvas)currentCanvas.style.width=Math.round(zoomLevel*100)+"%";
+  }
+  $("fit").onclick=()=>scale(1);$("less").onclick=()=>scale(zoomLevel-0.25);$("more").onclick=()=>scale(zoomLevel+0.25);
+  let imageID="";
+  async function preview(p){
+    if(p?.id===imageID&&p)return;
+    imageID=p?.id||"";const token=++previewVersion;
+    $("viewer").replaceChildren();currentCanvas=null;scale(1);$("viewStatus").textContent="";
+    if(!p)return;
+    $("viewStatus").textContent="원본을 여는 중입니다.";
+    let handle;
+    try{
+      handle=await PdfEngine.open(p.file);
+      if(token!==previewVersion)return;
+      const canvas=await handle.render(p.index,2000);
+      if(token!==previewVersion)return;
+      currentCanvas=canvas;canvas.setAttribute("aria-label",p.source);
+      $("viewer").replaceChildren(canvas);$("viewStatus").textContent=p.source;
+      $("viewer").scrollTop=0;$("viewer").scrollLeft=0;
+    }catch(error){if(token===previewVersion){imageID="";$("viewStatus").textContent="원본 표시 실패 · "+error.message;}}
+    finally{if(handle)await handle.close().catch(()=>{});}
+  }
+  function navigate(amount){
+    const shown=visiblePages(),index=shown.findIndex(p=>p.id===book.selected);
+    if(shown[index+amount])selectPage(shown[index+amount].id);
+  }
+  $("prev").onclick=()=>navigate(-1);$("next").onclick=()=>navigate(1);
+  $("pageSelect").onchange=()=>selectPage($("pageSelect").value);
+  $("onlyIssues").onchange=()=>showAll();
+  $("jump").onclick=()=>{$("onlyIssues").checked=true;selectPage(book.pages.find(activeIssues)?.id||"");$("review").scrollIntoView({block:"start"});};
+  $("wide").onclick=()=>{
+    const compact=$("review").classList.toggle("compact");$("wide").textContent=compact?"원본 함께 보기":"표 넓게 보기";
+  };
+  function showAll(){
+    refreshNumbers();
+    const shown=visiblePages();
+    const page=shown.find(p=>p.id===book.selected)||shown[0];
+    book.selected=page?.id||"";buttons();
+    $("review").hidden=!book.pages.length;
+    $("pageSelect").replaceChildren();
+    for(const p of shown)option($("pageSelect"),p.id,p.source+" · "+statusText(p));
+    $("pageSelect").value=book.selected;$("pageSelect").disabled=!page;
+    const index=shown.indexOf(page);
+    $("prev").disabled=index<=0;$("next").disabled=!page||index>=shown.length-1;
+    $("pane").hidden=!page;$("allClear").hidden=!!page;
+    $("reviewRows").replaceChildren();$("rowMessage").textContent="";
+    lineMessage("");preview(page);
+    if(!page)return;
+    $("textView").textContent=page.data?.text||"인식한 원문이 없습니다.";
+    $("textOne").disabled=!hasText(page);
+    $("skipPage").disabled=page.status==="running"||running;
+    $("manual").hidden=!!page.data||page.skip||inDemo()||running;
+    $("reread").hidden=!page.data||page.skip||inDemo()||running;
+    $("applyHeader").classList.toggle("primary",!!headerIssues(page).length);
+    $("skipPage").textContent=page.skip?"이 쪽 복원":"이 쪽 제외";
+    $("formArea").hidden=page.status!=="done"||page.skip;
+    $("stageNote").textContent=page.skip?"이 쪽은 집계에서 제외했습니다.":page.error||({
+      waiting:"인식 시작을 누르거나 원본을 보면서 직접 입력할 수 있습니다.",running:"이 쪽의 손글씨를 읽고 있습니다.",done:""
+    }[page.status]||"");
+    if($("formArea").hidden)return;
+    drawForm(page);
+  }
+  function drawForm(page){
+    const data=page.data,header=page.headerEdit||data,errors=headerIssues(page);
+    $("sheetDate").value=header.date;$("sheetName").value=header.team;$("sheetNo").value=String(header.number||"");
+    $("sheetDate").className=errors.includes("date")?"unclear":"";
+    $("sheetName").className=errors.includes("team")?"unclear":"";
+    $("sheetNo").className=(!header.number)?"unclear":"";
+    const notes=[];
+    if(errors.length)notes.push("작업일 또는 팀 확인 후 이 쪽을 반영해 주세요. "+data.reason);
+    if(data.emptyReview)notes.push("작업자 행을 찾지 못했습니다. 원본을 보고 행을 추가하거나 이 쪽을 제외해 주세요.");
+    const conflicts=book.conflicts.filter(c=>c.pageIds.includes(page.id));
+    for(const c of conflicts)notes.push(c.message+" 같은 사람의 다른 기록은 한 행으로 정리한 후 나머지 행을 제외하세요.");
+    const allRows=$("onlyIssues").checked&&!errors.length&&!data.emptyReview;
+    data.workers.forEach((row,i)=>{
+      const marked=rowIssues(row);
+      if(allRows&&!hasIssue(page,row)&&!row.draft)return;
+      if(!row.skip && marked.length&&(!data.local||row.reason!=="이름·등급·공수 대조"))notes.push((i+1)+"행 · "+marked.map(k=>fields[k]).join(", ")+" 확인 "+(row.reason||""));
+      drawWorker(page,row,i,marked,collision(page,row));
+    });
+    $("rowMessage").textContent=notes.join("\n");
+    if(!errors.length && data.defaultTeam)$("stageNote").textContent="원문에 팀 이름이 없어 기본 팀을 적용했습니다.";
+    if(data.local&&errors.length)$("stageNote").textContent="날짜·팀 반영 후 각 행의 ‘확인’을 누르세요.";
+    if(errors.length)$("sheetDate").title="원본의 작업일을 확인해 주세요.";
+    if(editPending(page))lineMessage("편집한 값은 반영 버튼으로 저장하세요.");
+  }
+  function drawWorker(page,row,index,marked,conflict){
+    const tr=newElement("tr",undefined,row.skip?"muted":marked.length||conflict?"flagged":"");
+    tr.append(newElement("td",String(index+1)));
+    const inputs={};
+    for(const key of keys){
+      const td=newElement("td");
+      const input=newElement(key==="grade"?"select":["zone","task"].includes(key)?"textarea":"input");
+      if(key==="grade"){
+        for(const g of grades)option(input,g,g||"미기재");
+        if(row.grade&&!grades.includes(row.grade))option(input,row.grade,row.grade);
+      }
+      if(key==="units")input.inputMode="decimal";
+      if(key==="task"||key==="zone")input.rows=2;
+      input.value=(row.draft||row)[key]||"";input.disabled=!!row.skip;
+      input.setAttribute("aria-label",(index+1)+"행 "+fields[key]);
+      if(marked.includes(key)||key==="worker"&&conflict)input.className="unclear";
+      inputs[key]=input;td.append(input);tr.append(td);
+    }
+    const td=newElement("td"),apply=newElement("button",row.draft?"반영":marked.length?"확인":"반영");
+    apply.disabled=!!row.skip;apply.hidden=!!row.skip;
+    if(marked.length||row.draft)apply.className="primary";
+    function change(){
+      row.draft=Object.fromEntries(keys.map(key=>[key,inputs[key].value]));
+      apply.className="primary";apply.textContent="반영";lineMessage((index+1)+"행을 편집했습니다. ‘반영’을 눌러 집계를 갱신하세요.");
+    }
+    for(const input of Object.values(inputs))input.oninput=change;
+    inputs.worker.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();apply.click();}};
+    apply.onclick=()=>{
+      const next=Object.fromEntries(keys.map(k=>[k,inputs[k].value.trim()]));
+      next.grade=normalize(next.grade);next.units=next.units.normalize("NFKC");
+      const missing=rowIssues({...next,uncertain:[]});
+      if(missing.length){lineMessage("다음 값을 원본과 대조해 수정해 주세요. "+missing.map(k=>fields[k]).join(", "));inputs[missing[0]].focus();return;}
+      Object.assign(row,next,{uncertain:[],reason:"",draft:null});page.data.emptyReview=false;
+      showAll();lineMessage((index+1)+"행을 반영했습니다.");
+    };
+    const skip=newElement("button",row.skip?"복원":"제외","quiet");
+    skip.onclick=()=>{row.skip=!row.skip;showAll();};
+    td.append(apply,skip);tr.append(td);$("reviewRows").append(tr);
+  }
+  $("skipPage").onclick=()=>{const p=selected();if(!p||running||p.status==="running")return;p.skip=!p.skip;showAll();};
+  function getHeader(){return {date:$("sheetDate").value,team:$("sheetName").value.trim(),number:Number($("sheetNo").value)};}
+  for(const field of ["sheetNo","sheetName","sheetDate"])$(field).oninput=()=>{
+    const page=selected();if(page){page.headerEdit=getHeader();lineMessage("변경한 작업일과 팀은 ‘날짜·팀 반영’을 눌러 저장하세요.");}
+  };
+  $("applyHeader").onclick=()=>{
+    const p=selected();if(!p?.data)return;
+    const header=getHeader();
+    if(!LogLedger.validDate(header.date)||!header.number||invalidChars.test(header.team))return lineMessage("유효한 작업일과 팀 번호, 팀 이름을 확인해 주세요.");
+    Object.assign(p.data,header,{uncertain:[],reason:"",defaultTeam:false});p.headerEdit=null;showAll();
+  };
+  $("addRow").onclick=()=>{
+    const p=selected();if(!p?.data)return;
+    p.data.workers.push({...Object.fromEntries(keys.map(k=>[k,""])),uncertain:["worker"],reason:"직접 입력"});
+    p.data.emptyReview=false;showAll();
+  };
+  function sourcePage(file,digest,index){
+    return {id:"p"+(++book.sequence),file,digest,index,source:file.name+" · "+index+"쪽",status:"waiting",skip:false,data:null,error:""};
+  }
+  async function signature(file){
+    const hash=await crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+    return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,"0")).join("");
+  }
+  async function addFiles(list){
+    if(!list.length||running||loading||inDemo())return;
+    const rejected=[];let duplicated=0,added=0;
+    loading=true;buttons();$("loadWarning").textContent="";$("onlyIssues").checked=false;
+    try {
+      for(const [i,file] of list.entries()){
+        let handle;
+        info("PDF 여는 중 · "+(i+1)+" / "+list.length+" · "+file.name);
+        try{
+          if(!/\.pdf$/i.test(file.name)&&file.type!=="application/pdf")throw Error("PDF 파일을 선택해 주세요.");
+          const digest=await signature(file);
+          if(book.fileIds.has(digest)){duplicated++;continue;}
+          handle=await PdfEngine.open(file);
+          if(!handle.pages)throw Error("읽을 쪽이 없습니다.");
+          for(let n=1;n<=handle.pages;n++)book.pages.push(sourcePage(file,digest,n));
+          book.fileIds.add(digest);added+=handle.pages;
+        }catch(error){rejected.push(file.name+" · "+error.message);}
+        finally{if(handle)await handle.close().catch(()=>{});}
+      }
+    }finally{
+      loading=false;
+      $("loadWarning").textContent=rejected.join(" / ");
+      info(added+"쪽을 추가했습니다."+(duplicated?" 같은 PDF "+duplicated+"개는 건너뛰었습니다.":""));
+      showAll();
+    }
+  }
+  $("pick").onclick=()=>$("files").click();
+  $("files").onchange=()=>{
+    const files=Array.from($("files").files);$("files").value="";return addFiles(files);
+  };
+  for(const event of ["dragover","dragleave","drop"]){
+    $("drop").addEventListener(event,e=>{
+      e.preventDefault();$("drop").classList.toggle("over",event==="dragover");
+      if(event==="drop")addFiles(Array.from(e.dataTransfer.files));
+    });
+  }
+  function teamFor(name,base){
+    const target=normalize(name);
+    if(!target)return base.number;
+    const explicit=target.match(/^(?:팀(\d+)|(\d+)팀)(?:\(.*\))?$/);
+    if(explicit){
+      const number=Number(explicit[1]||explicit[2]);
+      return number>0&&number<=30?number:0;
+    }
+    const occupied=new Set();
+    for(const page of book.pages){
+      if(!page.data||page.skip)continue;
+      if(normalize(page.data.team)===target)return page.data.number;
+      occupied.add(page.data.number);
+    }
+    if(target===normalize(base.team))return base.number;
+    if(base.team)occupied.add(base.number);
+    if(!occupied.has(base.number))return base.number;
+    for(let i=1;i<=30;i++)if(!occupied.has(i))return i;
+    return 0;
+  }
+  function acceptRecognition(page,source,base){
+    const data=source;
+    data.defaultTeam=!data.team;
+    data.number=teamFor(data.team,base);
+    if(!data.team)data.team=base.team;
+    const prior=book.pages.find(p=>!p.skip && p.data && p.data.number===data.number && normalize(p.data.team)!==normalize(data.team));
+    if(prior || data.number===0){
+      if(!data.uncertain.includes("team"))data.uncertain.push("team");
+      const note=prior ? "팀 번호가 같은 다른 일보와 팀 이름이 다릅니다. 번호를 확인하세요." : "팀 번호를 1~30 중에서 선택하세요.";
+      data.reason=[data.reason,note].filter(Boolean).join(" ");
+    }
+    data.emptyReview=!data.workers.length;
+    const text=normalize(data.text);
+    for(const row of data.workers){
+      row.grade=normalize(row.grade);row.units=row.units.normalize("NFKC");
+      if(row.worker && text && !text.includes(normalize(row.worker))&&!row.uncertain.includes("worker")){
+        row.uncertain.push("worker");row.reason="인식한 원문에서 같은 이름을 찾지 못했습니다.";
+      }
+    }
+    page.status="done";page.error="";page.data=data;
+  }
+  function batchRefresh(){
+    if(document.activeElement && $("formArea").contains?.(document.activeElement)){
+      refreshNumbers();buttons();
+    }else showAll();
+  }
+  async function processBatch(phase){
+    const trial=phase==="example",single=phase==="single";
+    if(running||loading||inDemo()!==trial)return;
+    const provider=trial?"local":$("provider").value;
+    const local=provider==="local";
+    const key=local?"":$("key").value.trim(),model=local?"":($("model").value.trim()||LogAI.defaults[provider]),endpoint=$("endpoint").value.trim();
+    const queue=trial?book.pages:single?[selected()].filter(p=>p&&!p.skip&&p.data):book.pages.filter(p=>p.status===phase&&!p.skip);
+    if(!queue.length||!authorize(queue,provider,key,model,endpoint,single))return;
+    if(trial){$("demoNote").textContent="예시 PDF 2쪽을 이 기기에서 직접 읽습니다. 날짜와 팀을 반영한 다음 각 행을 확인하세요.";$("tryLocal").hidden=true;resetViews();}
+    const base=trial?{number:1,team:"가온배관팀"}:{number:Number($("baseNo").value)||1,team:$("baseName").value.trim()};
+    running=true;controller=new AbortController();
+    const signal=controller.signal;
+    let handle=null,digest="",pause="",completed=0;
+    $("onlyIssues").checked=false;
+    buttons();
+    try{
+      for(const [i,page] of queue.entries()){
+        if(signal.aborted)break;
+        if(page.skip)continue;
+        const previous=page.status;page.status="running";page.error="";
+        info("손글씨 인식 중 · "+(i+1)+" / "+queue.length+" · "+page.source);
+        batchRefresh();
+        try {
+          if(digest!==page.digest||!handle){
+            if(handle)await handle.close().catch(()=>{});
+            handle=null;digest=page.digest;
+            handle=await PdfEngine.open(page.file);
+          }
+          if(signal.aborted)throw new DOMException("중지","AbortError");
+          const canvas=await handle.render(page.index,2500);
+          if(signal.aborted)throw new DOMException("중지","AbortError");
+          let result;
+          try {
+            if(local){
+              result=await LocalOCR.recognize({canvas,signal,progress:text=>info((i+1)+" / "+queue.length+"쪽 · "+text)});
+            }else{
+              const image=canvas.toDataURL("image/jpeg",0.94);
+              result=await LogAI.recognize({image,key,model,provider,endpoint,signal});
+            }
+          } finally {canvas.width=canvas.height=1;}
+          if(signal.aborted)throw new DOMException("중지","AbortError");
+          page.headerEdit=null;acceptRecognition(page,result,base);completed++;
+        }catch(error){
+          if(signal.aborted||error.name==="AbortError"){page.status=previous;break;}
+          if(previous==="done"){page.status=previous;pause=(error.message||"인식 실패")+" 기존 결과를 유지했습니다.";break;}
+          page.status="failed";page.error=error.message||"이 쪽을 읽지 못했습니다.";
+          if(local||[400,401,402,403,404,422,429].includes(error.status)||error.status===0&&/연결/.test(page.error)){
+            pause=page.error;break;
+          }
+        }
+        batchRefresh();
+      }
+    }catch(error){
+      pause=error.message||"인식을 계속할 수 없습니다.";
+      for(const p of queue)if(p.status==="running")p.status="waiting";
+    }finally{
+      if(handle)await handle.close().catch(()=>{});
+      running=false;controller=null;refreshNumbers();
+      const check=book.pages.find(activeIssues);
+      if(!single && !book.pages.some(editPending) && check){
+        book.selected=check.id;$("onlyIssues").checked=true;
+      }
+      const firstFailed=book.pages.find(p=>p.status==="failed"&&!p.skip);
+      if(!single&&!check&&firstFailed&&!book.pages.some(editPending))book.selected=firstFailed.id;
+      showAll();
+      const note=signal.aborted?"인식을 중지했습니다.":pause||"인식을 마쳤습니다.";
+      info(note+" 이번에 "+completed+"쪽을 읽었습니다."+(firstFailed&&!pause?" 실패한 쪽은 따로 재시도할 수 있습니다.":""));
+    }
+  }
+  $("start").onclick=()=>processBatch("waiting");
+  $("retry").onclick=()=>processBatch("failed");
+  $("stop").onclick=()=>{controller?.abort();$("stop").disabled=true;info("인식을 중지하는 중입니다.");};
+  function resetViews(){
+    imageID="";$("onlyIssues").checked=false;$("startDate").value="";$("endDate").value="";
+    $("loadWarning").textContent="";$("review").classList.remove("compact");$("wide").textContent="표 넓게 보기";
+  }
+  let priorView=null;
+  $("demo").onclick=async()=>{
+    if(loading||running||inDemo())return;
+    $("tryLocal").hidden=false;$("demoNote").textContent="가상 일보와 미리 준비한 결과입니다. 2쪽의 ‘이수□’를 원본과 대조해 보세요.";
+    priorView={only:$("onlyIssues").checked,start:$("startDate").value,end:$("endDate").value,warning:$("loadWarning").textContent};
+    const example=JSON.parse($("demoData").textContent);
+    const bytes=Uint8Array.from(atob($("demoPdf").textContent.trim()),c=>c.charCodeAt(0));
+    const file=new File([bytes],"예시_작업일보.pdf",{type:"application/pdf"});
+    resetViews();book=state();book.fileIds.add("demo");
+    example.forEach((data,i)=>{
+      const p=sourcePage(file,"demo",i+1);book.pages.push(p);
+      acceptRecognition(p,data,{number:1,team:"가온배관팀"});
+    });
+    $("onlyIssues").checked=true;
+    showAll();info("예시 체험 중 · 이름 한 글자를 확인해 주세요.");
+  };
+  $("exitDemo").onclick=()=>{
+    if(!inDemo()||running)return;
+    resetViews();book=work;$("onlyIssues").checked=priorView.only;
+    $("startDate").value=priorView.start;$("endDate").value=priorView.end;$("loadWarning").textContent=priorView.warning;
+    showAll();info("내 작업으로 돌아왔습니다.");
+  };
+  $("reset").onclick=()=>{
+    if(loading||running||inDemo()||!work.pages.length)return;
+    if(!window.confirm("열린 작업일보와 인식 결과, 입력한 API 키를 모두 지울까요? 필요한 결과는 먼저 저장하세요."))return;
+    clearApiKey();Object.assign(work,state());resetViews();info("목록과 API 키를 지웠습니다.");showAll();
+  };
+  window.addEventListener("beforeunload",event=>{
+    if(running||work.pages.some(p=>p.status==="done")){
+      event.preventDefault();event.returnValue="";
+    }
+  });
+  showAll();
+})();
+
