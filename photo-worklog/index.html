@@ -64,6 +64,13 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 @media(max-width:930px){.timePanels{gap:9px}.clockPanel .clockRow{gap:5px;padding:7px 9px}.clockRow output{font-size:.8rem}}
 @media(max-width:820px){.timePanels,.pairGrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.clockPanel .clockRow{grid-template-columns:1fr 1.45fr 1.36fr;gap:4px;padding:7px 6px}.clockRow input{font-size:13px;padding:4px 2px}.clockRow label{font-size:.82rem}.clockRow output{font-size:.77rem}.clockPanel h3{padding:10px}.clockPanel h3 small{font-size:.76rem}#timeBadge{font-size:.73rem}}
+
+.clockPanel .clockRow{min-height:52px;grid-template-columns:1fr 1.28fr 1.50fr}.clockPanel .clockRow.labels{min-height:35px}
+.clockPanel .clockRow output{white-space:normal;word-break:keep-all}.autoEnd{font-size:.94rem;font-variant-numeric:tabular-nums;color:#234c72}.autoEnd small{padding:2px 5px;background:#eff4fa;color:#375d7c;border-radius:4px;font-size:.76rem;font-weight:600;margin-left:3px}
+.clockTry{padding:10px 14px;margin-top:13px;gap:14px;background:#f2f7f4;border-radius:8px;font-size:.92rem}
+.clockTry output{font-weight:700}.clockTry input,.clockTry select{min-height:34px;padding-block:4px}
+@media(max-width:940px){.clockPanel .clockRow{grid-template-columns:1fr 1.35fr 1.36fr}}
+@media(max-width:420px){.clockPanel .clockRow{grid-template-columns:1fr 1.37fr 1.42fr}.clockPanel .clockRow.labels{font-size:.73rem}.clockTry{gap:8px}.clockTry b{width:100%}.autoEnd small{font-size:.69rem;margin:0}.autoEnd{font-size:.86rem}}
 </style>
 </head>
 <body>
@@ -87,7 +94,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div><h1>카톡 증빙사진 정리봇</h1><p>카톡 사진을 날짜와 팀별로 분류합니다. 이름을 바꾼 사진을 다시 올리면 엑셀에 사진과 인원을 넣습니다.</p></div>
 <button id="sample" class="outline"><svg><use href="#play-ic"/></svg>예시 5건 체험</button>
 </header>
-<div hidden id="demoNote" class="notice row"><span>예시 모드입니다. 연장 퇴근 18:30은 체험용입니다. 모의 판독값으로 +10분과 +11분의 차이를 확인하세요. AI 비용은 발생하지 않습니다.</span><button id="quitDemo">예시 종료</button></div>
+<div hidden id="demoNote" class="notice row"><span>예시 모드입니다. ‘팀2 퇴근’의 06:29 사진과 출근 기준에서 10분, 11분 차이인 두 사진을 비교해 보세요. AI 비용은 발생하지 않습니다.</span><button id="quitDemo">예시 종료</button></div>
 <section id="settings">
 <div class="row sectionHead"><h2><span>제1부</span>기준설정</h2><div class="flex"><span id="saved" class="fine" role="status"></span><button id="restore">설정 불러오기</button><input hidden id="jsonIn" type="file" accept=".json"><button id="save" class="outline"><svg><use href="#save-ic"/></svg>설정 저장</button></div></div>
 <div class="panel">
@@ -99,9 +106,10 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="rules">
 <details open id="times"><summary><svg><use href="#clock-ic"/></svg>출퇴근 기준 시간 <span class="tag" id="timeBadge"></span></summary>
 <div class="detailsBody">
-<div class="row clockIntro"><p>사진에 찍힌 시각을 각 기준의 <b>앞뒤 10분까지</b> 인정합니다. 카톡 보고와 다르거나 기준이 비어 있으면 해당 건만 검토합니다.</p></div>
+<div class="row clockIntro"><p>카톡에는 <b>팀명과 출근·퇴근</b>만 적습니다. 조출·주간·연장·야간·철야는 사진에 찍힌 시각으로 나눕니다.</p></div>
 <div id="timeRows" class="timePanels"></div>
-<p class="fine bottom">시간이 겹치면 같은 발신자의 보고로 구분합니다. ‘시작’은 출근, ‘종료’는 퇴근입니다. 변경한 기준은 상단의 설정 저장으로 보관하세요.</p>
+<p class="fine bottom">출근은 기준 시각 앞뒤 10분까지, 퇴근은 해당 근무 시작부터 다음 근무 시작 1분 전까지 인정합니다. 철야 출근을 입력하면 야간 퇴근 구간이 계산됩니다. 철야 퇴근은 마지막 인정 시각을 직접 입력하세요.</p>
+<div class="clockTry flex"><b>분류 미리보기</b><div class="flex"><input type="time" aria-label="미리보기 사진 시각" id="tryTime" value="06:29" step="60"><select id="trySide" aria-label="미리보기 보고 구분"><option value="퇴근">퇴근</option><option value="출근">출근</option></select></div><output for="tryTime trySide" id="tryResult" aria-live="polite"></output></div>
 </div></details>
 <details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">주말·공휴일 자동</span></summary>
 <div class="detailsBody">
@@ -135,8 +143,8 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <section id="run"><div class="row sectionHead"><h2><span>제2부</span>1차 작업</h2><button id="clear" class="plain">1차 자료 비우기</button></div>
 <div class="panel">
 <h3 class="phase">카톡 대화와 사진으로 파일명 변경</h3>
-<div class="notice row reportGuide"><div><b>사진 묶음 전송 → 같은 발신자가 한 줄 보고</b>
-<p id="chatNotice">근무별로 사진을 먼저 올리고 ‘팀명 근무구분 시작/종료’만 남겨 주세요. 예) 설비1팀 조출 시작</p></div><button class="small" id="copyNotice">공지문 복사</button></div>
+<div class="notice row reportGuide"><div><b>사진 묶음 전송 → 같은 발신자가 ‘팀명 출근’ 또는 ‘팀명 퇴근’ 보고</b>
+<p id="chatNotice">출근·퇴근 사진을 따로 묶어 올린 뒤 ‘팀명 출근’ 또는 ‘팀명 퇴근’만 남겨 주세요. 예) 설비1팀 출근</p></div><button class="small" id="copyNotice">공지문 복사</button></div>
 <div class="uploads">
 <div class="drop" data-input="chat"><svg><use href="#chat-ic"/></svg><h3>카톡 대화</h3><p id="chatText">TXT 또는 CSV 여러 개</p><div class="flex"><button data-pick="chat">대화 선택</button><button class="plain" id="paste">붙여넣기</button></div></div>
 <div class="drop" data-input="photo"><svg><use href="#photo-ic"/></svg><h3>증빙사진</h3><p id="photoText">여러 날짜의 사진 또는 상위 폴더</p><div class="flex"><button data-pick="photo">사진 선택</button><button data-pick="folder"><svg><use href="#folder-ic"/></svg>폴더 선택</button></div></div>
@@ -318,11 +326,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
     if(quoted)throw new Error('CSV '+first+'행의 큰따옴표를 확인해 주세요.');
   }
-  const missingReport='사진 뒤 같은 발신자의 팀명·근무구분·시작/종료 보고가 없습니다.';
+  const missingReport='사진 뒤에 같은 발신자가 보낸 팀명과 출근·퇴근 보고가 없습니다.';
   const issueText=(...list)=>unique(list.filter(Boolean)).join(' / ');
   function readReport(body){
     const s=body.trim().replace(/^[\s\[(]+|[\s\]).!。]+$/g,'').replace(/[\t ,·:：/_-]+/g,' ').trim();
-    const empty={reportTeam:'',shift:'',side:'',reportIssue:'사진 다음 메시지에서 팀명·근무구분·시작/종료를 확인해 주세요.'};
+    const empty={reportTeam:'',shift:'',side:'',reportIssue:'사진 다음 메시지를 ‘팀명 출근’ 또는 ‘팀명 퇴근’으로 확인해 주세요.'};
     if(!s||s.length>80||/[\r\n?？]/.test(s))return empty;
     const marked=s.match(/조출|주간|연장|야간|철야/g)||[];
     const directions=s.match(/시작|종료|출근|퇴근/g)||[];
@@ -337,9 +345,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if(!!marked.length!==!!shift||!!directions.length!==!!side)return empty;
     if(left&&(!/^[가-힣A-Za-z0-9㈜][가-힣A-Za-z0-9㈜ .&()]{0,39}$/.test(left)||
        (!left.includes('팀')&&(/\s/.test(left)||/^(오늘|지금|금일|내일|현장|전체|작업|오전|오후)$/.test(left)))))return empty;
-    const missing=[!left&&'팀명',!shift&&'근무구분',!side&&'시작/종료'].filter(Boolean);
-    const hint=action&&!['시작','종료'].includes(action)?'보고의 시작 또는 종료 표기를 직접 확인해 주세요.':'';
-    return {reportTeam:left,shift,side,reportIssue:issueText(missing.length?'보고에서 '+missing.join('·')+' 확인이 필요합니다.':'',hint)};
+    const autoShift=!!left&&!shift&&['출근','퇴근'].includes(action);
+    const missing=[!left&&'팀명',!shift&&!autoShift&&side&&'출근·퇴근 표기',!side&&'출근·퇴근'].filter(Boolean);
+    const hint=action&&!['시작','종료','출근','퇴근'].includes(action)?'‘팀명 출근’ 또는 ‘팀명 퇴근’으로 보고해 주세요.':'';
+    return {reportTeam:left,autoShift,action,shift,side,reportIssue:issueText(missing.length?'보고에서 '+missing.join('·')+' 확인이 필요합니다.':'',hint)};
   }
   async function readChat(file,warnings,index) {
     const records=[],waiting=new Map();
@@ -371,6 +380,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           if((prior.shift&&report.shift&&prior.shift!==report.shift)||(prior.side&&report.side&&prior.side!==report.side))
             issues.push('첨부 메시지와 후속 보고의 근무 구분 또는 출퇴근이 다릅니다.');
           prior.reportTeam=report.reportTeam;
+          prior.autoShift=!!report.autoShift;
+          prior.reportAction=report.action||'';
           prior.reportLine=report.reportTeam||report.shift||report.side?line:null;
           prior.reportIssue=issueText(report.reportIssue,...issues);
           prior.shift=report.shift||prior.shift;
@@ -489,7 +500,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       row[key]=rec[key]||single(tags,vocab);
     }
     Object.assign(row,{sender:rec.sender,chatKey:rec.key,from_chat:true,manual_sender:false,
-      chatline:rec.line,chatday:rec.day,chattime:rec.time,reportTeam:rec.reportTeam,reportLine:rec.reportLine,
+      chatline:rec.line,chatday:rec.day,chattime:rec.time,reportTeam:rec.reportTeam,reportLine:rec.reportLine,autoShift:!!rec.autoShift,reportAction:rec.reportAction||"",
       reportIssue:issueText(rec.reportIssue,...conflicts),trade:single(tags,trades,rec.trade)});
   }
   function linkGroups(rows,records,info){
@@ -1926,31 +1937,89 @@ const sameTeam=(a,b)=>String(a||'').normalize('NFC').replace(/\s+/g,'')===String
 const minutesText=value=>String(Math.floor(((value+1440)%1440)/60)).padStart(2,'0')+':'+String((value+1440)%60).padStart(2,'0');
 const timeWindow=at=>hhmm(at)?minutesText(minutesOf(at)-10)+' ~ '+minutesText(minutesOf(at)+10):'미설정';
 const signedDelta=n=>(n>0?'+':'')+n+'분';
-function clockCandidates(clock,ranges){
+// 종료는 현재 출근 분부터 다음 출근 직전 분까지다. 철야의 마지막 분은 직접 지정한다.
+const pointAt=(ranges,shift,side='출근')=>ranges.find(r=>r.shift===shift&&r.side===side)?.at||'';
+const elapsedMinutes=(a,b)=>(minutesOf(b)-minutesOf(a)+1440)%1440;
+const inWindow=(clock,from,to)=>[clock,from,to].every(hhmm)&&elapsedMinutes(from,clock)<=elapsedMinutes(from,to);
+const windowText=(from,to)=>from+' ~ '+(to<from?'다음 날 ':'')+to;
+function departureBounds(shift,ranges){
+ const i=shifts.indexOf(shift),from=pointAt(ranges,shift),next=shifts[i+1],manual=shift==='철야';
+ const finish=manual?pointAt(ranges,shift,'퇴근'):pointAt(ranges,next);
+ if(!hhmm(from))return {why:shift+' 출근 기준 미설정'};
+ if(!hhmm(finish))return {why:manual?'철야 퇴근 시각 미설정':next+' 출근 기준 미설정'};
+ const first=pointAt(ranges,'조출'),night=pointAt(ranges,'야간');
+ const orderProblem={why:'출근 순서 확인 필요'};
+ if(i<3){
+   if(from>=finish)return orderProblem;
+   if(shifts.slice(0,i).some(x=>hhmm(pointAt(ranges,x))&&pointAt(ranges,x)>=from))return orderProblem;
+   if(shifts.slice(i+2,4).some(x=>hhmm(pointAt(ranges,x))&&pointAt(ranges,x)<=finish))return orderProblem;
+ }else{
+   const overnight=pointAt(ranges,'철야');
+   if(!hhmm(first))return {why:'조출 출근 기준 미설정'};
+   if(!hhmm(night))return {why:'야간 출근 기준 미설정'};
+   if(night<=first||shifts.slice(1,3).some(x=>hhmm(pointAt(ranges,x))&&pointAt(ranges,x)>=night))return orderProblem;
+   if(hhmm(night)&&hhmm(first)&&(!elapsedMinutes(night,overnight)||elapsedMinutes(night,overnight)>=elapsedMinutes(night,first)))
+     return {why:'철야 출근 순서 확인 필요'};
+   if(!manual&&from===finish)return orderProblem;
+   if(manual&&hhmm(first)&&elapsedMinutes(from,finish)>=elapsedMinutes(from,first))
+     return {why:'철야 퇴근은 다음 조출 전까지 지정하세요.'};
+ }
+ const to=manual?finish:minutesText(minutesOf(finish)-1);
+ return {from,to};
+}
+function clockCandidates(clock,ranges,side=''){
  if(!hhmm(clock))return [];
- return ranges.filter(x=>hhmm(x.at)&&Math.abs(offsetMinutes(clock,x.at))<=10).map(x=>x.shift+' '+x.side);
+ const matches=[];
+ if(side!=='퇴근'){
+   for(const shift of shifts){
+     const at=pointAt(ranges,shift);
+     if(hhmm(at)&&Math.abs(offsetMinutes(clock,at))<=10)matches.push(shift+' 출근');
+   }
+ }
+ if(side!=='출근'){
+   for(const shift of shifts){
+     const {from,to}=departureBounds(shift,ranges);
+     if(inWindow(clock,from,to))matches.push(shift+' 퇴근');
+   }
+ }
+ return matches;
 }
 function schedule(r,ranges,team) {
-  const manual=!!r.manualReport,shift=manual?r.manualShift:r.shift,side=manual?r.manualSide:r.side;
+  const manual=!!r.manualReport,side=manual?r.manualSide:r.side;
+  const autoShift=!manual&&sides.includes(side)&&r.autoShift===true;
+  const matches=autoShift?clockCandidates(r.clock,ranges,side):[];
+  const shift=manual?r.manualShift:autoShift?(matches.length===1?matches[0].split(' ')[0]:''):r.shift;
   const chosen=shifts.includes(shift)&&sides.includes(side);
   const named=chosen?shift+' '+sideName(side):'';
-  const info={shift:shift||'',side:side||'',targetTime:'',timeDelta:'',reportMode:manual?'관리자 지정':r.reportLine?'카톡':'미확인'};
+  const info={shift:shift||'',side:side||'',targetTime:'',timeDelta:'',exitStart:'',reportMode:manual?'관리자 지정':r.reportLine?'카톡':'미확인'};
   if(!manual){
     if(r.reportIssue)return {...info,why:r.reportIssue};
-    if(!r.reportLine||!r.reportTeam||!chosen||!r.chatline||r.reportLine<=r.chatline)
-      return {...info,why:'사진 뒤에 같은 발신자가 보낸 팀 이름과 근무 구분, 시작·종료를 확인하세요.'};
+    if(!r.reportLine||!r.reportTeam||(!chosen&&!autoShift)||!r.chatline||r.reportLine<=r.chatline)
+      return {...info,why:'사진 뒤에 같은 발신자가 보낸 팀명과 출근·퇴근을 확인하세요.'};
     if(r.reportSender&&r.reportSender!==r.sender)return {...info,why:'사진과 보고의 발신자가 다릅니다.'};
   }
-  if(!chosen)return {...info,why:'근무 구분과 시작·종료 확인 필요'};
-  const at=ranges.find(x=>x.shift===shift&&x.side===side)?.at||'';
-  if(hhmm(at)){
-    info.targetTime=at;
-    if(hhmm(r.clock))info.timeDelta=signedDelta(offsetMinutes(r.clock,at));
+  if(autoShift){
+    if(!hhmm(r.clock))return {...info,why:'사진에 찍힌 시각 확인 필요'};
+    if(matches.length!==1)return {...info,why:matches.length?side+' 구간이 겹칩니다. '+matches.join(' / '):side==='출근'?'해당 시각은 출근 기준 ±10분 범위 밖입니다.':'해당 시각의 퇴근 구간이 없습니다. 야간·철야 등 기준을 확인하세요.'};
+    if(r.shift&&r.shift!==shift)return {...info,why:'파일명 또는 첨부 기록의 근무 구분과 사진 시각이 다릅니다.'};
   }
+  if(!chosen)return {...info,why:'보고의 출근·퇴근 확인 필요'};
   if(!manual&&team&&!sameTeam(team,r.reportTeam))
     return {...info,why:'보고 팀 ‘'+r.reportTeam+'’과 발신자 고정 팀 ‘'+team+'’이 다릅니다.'};
-  if(!info.targetTime)return {...info,why:named+' 기준 시각 미설정 · 제1부에서 입력하세요.'};
   if(!hhmm(r.clock))return {...info,why:'사진에 찍힌 시각 확인 필요'};
+  if(side==='퇴근'){
+    const {from,to,why}=departureBounds(shift,ranges);
+    if(why)return {...info,why:shift+' 퇴근 · '+why+' · 제1부에서 확인하세요.'};
+    info.exitStart=from;info.targetTime=to;
+    if(!inWindow(r.clock,from,to)){
+      const candidate=clockCandidates(r.clock,ranges,'퇴근').join(' / ');
+      return {...info,why:shift+' 퇴근 구간 '+windowText(from,to)+' 밖입니다.'+(candidate?' 사진 시각은 '+candidate+'에 해당합니다.':'')};
+    }
+    return info;
+  }
+  const at=pointAt(ranges,shift);
+  if(!hhmm(at))return {...info,why:named+' 기준 시각 미설정 · 제1부에서 입력하세요.'};
+  info.targetTime=at;info.timeDelta=signedDelta(offsetMinutes(r.clock,at));
   if(Math.abs(offsetMinutes(r.clock,at))>10)
     return {...info,why:named+' '+at+' 기준 '+info.timeDelta+' · 허용 범위 ±10분 초과'};
   return info;
@@ -1963,7 +2032,7 @@ function renamePlan(rows,settings) {
     const total=counts.reduce((n,x)=>n+x[1],0),time=schedule(r,settings.ranges,team);
     const sheet=m.sheet||team;
     const dayOverride=settings.exceptions?.get(r.day)||'',cal=calendarInfo(r.day,dayOverride);
-    const base={...r,task:idx+1,people,counts,total,team,sheet,dayType:cal.kind,dayReason:cal.reason,dayOverride,shift:time.shift,side:time.side,clockChoices:clockCandidates(r.clock,settings.ranges).join(' / '),targetTime:time.targetTime,timeDelta:time.timeDelta,reportMode:time.reportMode,name:'',note:'',classified:false};
+    const base={...r,task:idx+1,people,counts,total,team,sheet,dayType:cal.kind,dayReason:cal.reason,dayOverride,shift:time.shift,side:time.side,clockChoices:clockCandidates(r.clock,settings.ranges,time.side).join(' / '),exitStart:time.exitStart,targetTime:time.targetTime,timeDelta:time.timeDelta,reportMode:time.reportMode,name:'',note:'',classified:false};
     if(r.skip)return {...base,status:'제외',note:'직접 제외'};
     const missing=people.find(p=>!p.selected);
     let reason=r.error||r.conflict||(!r.sender?'발신자 확인 필요':'')||
@@ -2026,7 +2095,7 @@ async function arrange(plans,settings,progress){
       d.counts.forEach(([trade,n],i)=>{
         const cost=red.includes(trade)?'안전강화비':'돌관비',excluded=cost==='돌관비'&&d.shift==='주간';
         const info=team.slots[[trade,d.shift,d.side].join('|')];
-        let note=[p.chatline?'카톡 '+p.chatline+'행'+(p.reportLine?' → '+p.reportLine+'행':''):'',p.reportMode==='관리자 지정'?'근무 직접 지정':'',p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
+        let note=[p.chatline?'카톡 '+p.chatline+'행'+(p.reportLine?' → '+p.reportLine+'행':''):'',p.reportMode==='관리자 지정'?'근무 직접 지정':'',p.autoShift&&p.reportMode==='카톡'?'사진 시각으로 구분':'',p.exitStart?d.shift+' 퇴근 '+windowText(p.exitStart,p.targetTime):p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
         if(excluded)note.push('돌관비 주간 증빙 제외');
         else {
           const k=keyOf(d.day,d.team,info?.slot);
@@ -2077,7 +2146,7 @@ const transferIO=(()=>{
   const int=(n,lo=1,hi=99999999)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
   const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(s)&&!Object.hasOwn(Object.prototype,s);
   const textKeys={id:96,sender:150,team:100,sheet:100,hash:128,filename:512,name:512,day:10,dayType:2,dayOverride:2,clock:5,
-    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,timeDelta:12,clockChoices:150};
+    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,exitStart:5,reportAction:20,timeDelta:12,clockChoices:150};
   const personKeys={head:20,top:20,vest:20,manual:20,selected:20,trade:100,rule:200};
   const fields=(obj,spec)=>Object.fromEntries(Object.entries(spec).map(([k,max])=>[k,clean(obj?.[k],max)]));
   const message=(s)=>clean(s,300).replace(/</g,'＜').replace(/>/g,'＞');
@@ -2085,6 +2154,7 @@ const transferIO=(()=>{
   const statusOf=p=>p.skip?'제외':p.classified?'분류 완료':p.status==='오류 발생'?'오류 발생':'검토 필요';
   function project(raw){
     const p=fields(raw,textKeys);
+    p.autoShift=raw?.autoShift===true;
     p.order=int(raw?.order)?raw.order:0;
     p.task=int(raw?.task)?raw.task:0;
     p.chatline=int(raw?.chatline,1,100000000)?raw.chatline:null;
@@ -2156,10 +2226,15 @@ const transferIO=(()=>{
     test(p.name&&p.sender&&p.team&&p.sheet&&p.hash&&p.filename&&p.day&&p.clock,'분류 기록의 필수 항목이 누락되었습니다.');
     test(!Object.hasOwn(Object.prototype,p.sheet)&&p.sheet!=='갑지'&&p.sheet.length<=31&&!/[[\]:*?\/\\]/.test(p.sheet),'대상 팀 시트명을 확인해 주세요.');
     test(!raw.status||raw.status==='분류 완료','미확정 분류 상태입니다.');
-    if(p.reportMode||p.targetTime||p.timeDelta){
+    if(p.reportMode||p.targetTime||p.timeDelta||p.exitStart){
       test(['카톡','관리자 지정'].includes(p.reportMode)&&hhmm(p.targetTime),'근무 기준 시각과 보고 방식을 확인하세요.');
-      const gap=offsetMinutes(p.clock,p.targetTime);
-      test(Math.abs(gap)<=10&&signedDelta(gap)===p.timeDelta,'사진의 시각과 근무 기준 ±10분 대조 기록이 다릅니다.');
+      if(p.exitStart){
+        test(p.side==='퇴근'&&!p.timeDelta&&inWindow(p.clock,p.exitStart,p.targetTime),'퇴근 구간과 사진 시각이 일치하지 않습니다.');
+      }else{
+        // 이전 버전의 퇴근 기록은 저장 당시 사용한 ±10분 기준으로 재검증한다.
+        const gap=offsetMinutes(p.clock,p.targetTime);
+        test(Math.abs(gap)<=10&&signedDelta(gap)===p.timeDelta,'사진의 시각과 근무 기준 ±10분 대조 기록이 다릅니다.');
+      }
       if(p.reportMode==='카톡')test(p.chatline&&p.reportLine>p.chatline&&sameTeam(p.team,p.reportTeam),'카톡 보고 순서 또는 고정 팀이 다릅니다.');
     }
     test(!p.trade||jobs.includes(p.trade),'사진 직종을 확인해 주세요.');
@@ -2364,19 +2439,19 @@ async function reimport(files,existingPlans=[],exceptions=null){return transferI
       {sender:'홍길동',team:'팀1',blue:'배관공',red:'화기원'},
       {sender:'김예시',team:'팀2',blue:'배관공',red:'유도원'}
     ];
-    // 기준 시각은 예시를 불러올 때마다 새로 만듭니다. 연장 종료는 예시 전용입니다.
+    // 기준 시각은 예시를 불러올 때마다 새로 만듭니다. 퇴근 구간은 출근 시각에 따라 계산합니다.
     const ranges=[
       {shift:'조출',side:'출근',at:'04:30'},
       {shift:'주간',side:'출근',at:'06:30'},
       {shift:'연장',side:'출근',at:'16:30'},
       {shift:'야간',side:'출근',at:'18:30'},
-      {shift:'연장',side:'퇴근',at:'18:30'}
+      {shift:'조출',side:'퇴근',at:''}
     ];
     // 이 예시의 파일명 시각은 묶음 전송 시각입니다. 시간 판정은 개별 사진 속 시각을 따릅니다.
     const bundle='KakaoTalk_20261215_164217381';
     const specs=[
-      [1,'2026-12-25','16:30',2,'01_김예시_배관공.png',['파랑','검정']],
-      [1,'2026-12-25','18:30',4,'02_김예시_배관공.png',['검정','파랑']],
+      [1,'2026-12-25','04:30',0,'01_김예시_배관공.png',['파랑','검정']],
+      [1,'2026-12-25','06:29',4,'02_김예시_배관공.png',['검정','파랑']],
       [0,'2026-12-15','04:30',0,'01_홍길동_배관공+용접공.png',['파랑','노랑','검정']],
       [0,'2026-12-15','16:40',2,bundle+'.png',['빨강']],
       [0,'2026-12-15','16:41',2,bundle+'_01.png',['노랑']]
@@ -2394,14 +2469,14 @@ async function reimport(files,existingPlans=[],exceptions=null){return transferI
     const send=(i,sent,attachment='사진: '+specs[i][4])=>{
       const [who,,,period]=specs[i],{sender,team}=map[who],{shift,side}=ranges[period];
       const prefix='['+sender+'] ['+sent+'] ';
-      lines.push(prefix+attachment,prefix+team+' '+shift+' '+(side==='출근'?'시작':'종료'));
+      lines.push(prefix+attachment,prefix+team+' '+side);
     };
     lines.push('--------------- 2026년 12월 15일 화요일 ---------------');
     send(2,'오전 4:32');
     send(3,'오후 4:42','사진 2장');
     lines.push('--------------- 2026년 12월 25일 금요일 ---------------');
-    send(0,'오후 4:32');
-    send(1,'오후 6:32');
+    send(0,'오전 4:32');
+    send(1,'오전 6:32');
     const chats=[new File([lines.join('\r\n')],'예시_카카오톡_대화.txt',{type:'text/plain;charset=utf-8'})];
     return {template,photos,chats,map,ranges,readings};
   };
@@ -2457,20 +2532,43 @@ function mapAdd(r={}){
  $('rowsMap').appendChild(tr);return fields[0];
 }
 function timeSet(values=[]){
- $('timeRows').innerHTML=sides.map((side,i)=>'<div class="clockPanel"><h3>'+side+' 기준 시간 <small>카톡 ‘'+sideName(side)+'’</small></h3>'+
- '<div class="clockRow labels"><span>근무 구분</span><span>기준 시각</span><span>인정 범위 (±10분)</span></div>'+
+ $('timeRows').innerHTML=sides.map((side,i)=>'<div class="clockPanel"><h3>'+side+' 기준 시간 <small>'+(i?'구간 전체 인정':'기준 전후 10분')+'</small></h3>'+
+ '<div class="clockRow labels"><span>근무 구분</span><span>'+(i?'마지막 시각':'기준 시각')+'</span><span>'+(i?'퇴근 인정 구간':'출근 인정 범위')+'</span></div>'+
  shifts.map((shift,j)=>{
   const value=values.find(r=>r.shift===shift&&r.side===side),id='timePoint'+i+'_'+j;
   const at=typeof value?.at==='string'?value.at:side==='출근'?(startDefaults[shift]||''):'';
-  return '<div class="clockRow"><label for="'+id+'">'+shift+' '+side+'</label><input type="time" step="60" id="'+id+'" aria-label="'+shift+' '+side+' 기준 시간" value="'+esc(hhmm(at)?at:'')+'"><output for="'+id+'"></output></div>';
+  const automatic=i===1&&shift!=='철야';
+  const field=automatic?'<input type="hidden" id="'+id+'"><span class="autoEnd" aria-label="'+shift+' 퇴근 마지막 시각"></span>':
+    '<input type="time" step="60" id="'+id+'" aria-label="'+shift+' '+side+' 기준 시간" value="'+esc(hhmm(at)?at:'')+'">';
+  return '<div class="clockRow"><label for="'+id+'">'+shift+' '+side+'</label>'+field+'<output for="'+id+'"></output></div>';
  }).join('')+'</div>').join('');
 }
-function displayRanges(){
- for(const input of qa('#timeRows input')){
-   const out=input.nextElementSibling;
-   out.textContent=timeWindow(input.value);
-   out.classList.toggle('unset',!input.value);
+const clockInputs=()=>timeList.map((v,i)=>({...v,at:$('timePoint'+Math.floor(i/5)+'_'+(i%5)).value}));
+function previewTime(){
+ const clock=$('tryTime').value,side=$('trySide').value;
+ const choices=clockCandidates(clock,clockInputs(),side);
+ const out=$('tryResult');
+ out.className=choices.length===1?'ok':'warn';
+ out.textContent=!hhmm(clock)?'사진 시각을 입력하세요.':choices.length===1?'→ '+choices[0]:choices.length?'검토 필요 · '+choices.join(' / ')+' 중복':'검토 필요 · 일치하는 '+side+' 구간 없음';
+}
+$('tryTime').oninput=$('trySide').onchange=previewTime;
+function displayRanges(ranges){
+ let n=0;
+ for(const [i,input] of qa('#timeRows input').entries()){
+   const {shift,side,at}=ranges[i],row=input.parentElement,out=row.querySelector('output'),end=row.querySelector('.autoEnd');
+   if(side==='출근'){
+     out.textContent=hhmm(at)?timeWindow(at):'직접 설정';
+     out.classList.toggle('unset',!hhmm(at));if(hhmm(at))n++;
+   }else{
+     const {from,to,why}=departureBounds(shift,ranges);
+     if(end)end.innerHTML=why?'—':'<strong>'+esc(to)+'</strong> <small>자동</small>';
+     out.classList.toggle('unset',!!why);
+     out.textContent=why?(shift==='철야'&&!at?'직접 설정':shift==='야간'&&!pointAt(ranges,'철야')?'철야 출근 설정 필요':why):windowText(from,to);
+     if(!why)n++;
+   }
  }
+ $('timeBadge').textContent=n+' / 10 설정';
+ previewTime();
 }
 function getMap(){
  return qa('#rowsMap tr').map(tr=>{const [sender,team,sheet,blue,red]=qa('input,select',tr).map(x=>x.value.normalize('NFC').trim());return {sender,team,sheet,blue,red}}).filter(r=>r.sender||r.team||r.sheet||r.blue||r.red);
@@ -2502,7 +2600,7 @@ $('setDay').onclick=()=>changeDatePolicy($('dayCheck').value,$('customType').val
 $('overrides').onclick=e=>{const btn=e.target.closest('[data-unset]');if(btn)changeDatePolicy(btn.dataset.unset,'')};
 function settings(strict=true){
  const entries=getMap(),map=new Map,teams=new Map,aliases=new Map;
- const time=qa('#timeRows input'),ranges=timeList.map((v,i)=>({...v,at:time[i].value}));
+ const ranges=clockInputs();
  let issue='';
  for(const r of entries){
   let {sender,team,sheet}=r;team=team||sheet;sheet=sheet||team;
@@ -2517,7 +2615,7 @@ function settings(strict=true){
  if(strict)test([w,h].every(v=>v===0||v>=1&&v<=400),'사진 크기는 1~400 mm 범위로 입력하거나 비워 주세요.');
  return {map,ranges,exceptions:specialDays,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
 }
-function prefs(){return {version:2,exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value}}
+function prefs(){return {version:3,exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value}}
 function setPrefs(p){
  test(Array.isArray(p.map)&&Array.isArray(p.ranges)&&[...p.map,...p.ranges].every(o=>o&&typeof o==='object'),'기준설정 JSON 파일을 확인해 주세요.');
  test(p.exceptions===undefined||Array.isArray(p.exceptions)&&p.exceptions.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&validDay(a[0])&&knownKind(a[1])),'평일·휴일 예외 날짜를 확인하세요.');
@@ -2526,8 +2624,7 @@ function setPrefs(p){
  $('width').value=p.width||'';$('height').value=p.height||'';$('double').checked=p.double!==false;$('mode').value=p.mode==='manual'?'manual':'ai';modeChanged();badges();
 }
 function badges(){
- const s=settings(false),valid=s.ranges.filter(r=>hhmm(r.at));displayRanges();
- $('timeBadge').textContent=valid.length+' / 10 설정';
+ const s=settings(false);displayRanges(s.ranges);
  $('sizeBadge').textContent=s.width_mm||s.height_mm?(s.width_mm||'자동')+' × '+(s.height_mm||'자동')+' mm':'칸에 맞춤';
  $('mapWarn').textContent=s.issue||'';
 }
@@ -2543,7 +2640,7 @@ $('settings').addEventListener('input',e=>{if(e.target.closest('#rowsMap,#timeRo
 $('save').onclick=()=>{try{settings();const p=prefs();saveFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'증빙사진_기준설정.json');$('saved').textContent='설정 파일 저장 · 키 제외'}catch(e){problem(e)}};
 $('restore').onclick=()=>$('jsonIn').click();
 $('jsonIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{test(f.size<3000000,'설정 파일이 너무 큽니다.');const old=JSON.parse(await f.text());setPrefs(old);changed();$('saved').textContent='설정 불러옴';
- if(old.ranges.some(v=>!('at' in v)&&('a' in v||'b' in v))){$('times').open=true;status('이전 설정의 시간 범위는 단일 기준 시각으로 바뀌었습니다. 출근 기본값 4개를 적용했습니다. 퇴근과 철야 시각은 직접 설정하세요.');toast('이전 설정을 불러왔습니다. 제1부의 기준 시간을 확인하세요.',6500)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
+ if(old.version!==3){$('times').open=true;status('이전 설정을 불러왔습니다. 철야 외 퇴근 구간은 출근 시각으로 다시 계산했습니다. 제1부에서 출근 시각과 철야 기준을 확인하세요.');toast('이전 설정을 불러왔습니다. 제1부의 기준 시간을 확인하세요.',6500)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
 function bindFiles(){
  $('chatText').textContent=state.chats.length?'대화 파일 '+state.chats.length+'개':'TXT 또는 CSV 여러 개';
  $('photoText').textContent=state.photos.length?'선택한 파일 '+state.photos.length+'개':'여러 날짜의 사진 또는 상위 폴더';
@@ -2684,14 +2781,14 @@ function fillFilter(id,values,label){
  const old=$(id).value;$(id).innerHTML=option(uniq(values.filter(Boolean)).sort(),old,label);
 }
 function messageLabel(r){
- return [r.reportTeam,r.shift,sideName(r.side)].filter(Boolean).join(' ');
+ return [r.reportTeam,r.autoShift?'':r.shift,r.reportAction||sideName(r.side)].filter(Boolean).join(' ');
 }
 function timeDescription(p){
  const evidence=p.reportMode==='관리자 지정'?'직접 지정 · '+p.shift+' '+p.side:p.reportLine?(p.reportIssue?'보고 확인 필요':messageLabel(p)):'보고 미연결';
  const actual=p.clockChoices||(hhmm(p.clock)?'일치 범위 없음':'시각 미확인');
- const gap=p.targetTime?'기준 '+p.targetTime+(p.timeDelta?' · '+p.timeDelta:''):'';
+ const gap=p.exitStart?windowText(p.exitStart,p.targetTime):p.targetTime?'기준 '+p.targetTime+(p.timeDelta?' · '+p.timeDelta:''):'';
  const trail=p.chatline?'<small>카톡 '+esc(p.chatline)+'행'+(p.reportLine?' → '+esc(p.reportLine)+'행':'')+(p.manualLink?' · 직접 연결':'')+'</small>':'';
- return '<b>'+esc(actual)+'</b><small>'+esc(evidence)+'</small>'+(gap?'<small class="'+(p.timeDelta&&Math.abs(parseInt(p.timeDelta))<=10?'ok':'warn')+'">'+esc(gap)+'</small>':'')+trail;
+ return '<b>'+esc(actual)+'</b><small>'+esc(evidence)+'</small>'+(gap?'<small class="'+((p.exitStart?inWindow(p.clock,p.exitStart,p.targetTime):p.timeDelta&&Math.abs(parseInt(p.timeDelta))<=10)?'ok':'warn')+'">'+esc(gap)+'</small>':'')+trail;
 }
 function linkControls(){
  const root=$('pairing');root.replaceChildren();
@@ -2720,7 +2817,7 @@ function linkControls(){
      if(!r.order||used.has(r.order)){while(used.has(n))n++;r.order=n}
      used.add(r.order);
      Object.assign(r,{sender:rec.sender,reportSender:rec.sender,chatKey:rec.key,chatline:rec.line,chatday:rec.day,chattime:rec.time,
-       reportLine:rec.reportLine,reportTeam:rec.reportTeam,reportIssue:rec.reportIssue||(r.shift&&r.shift!==rec.shift||r.side&&r.side!==rec.side?'파일명과 카톡 보고의 근무 구분이 다릅니다.':''),shift:rec.shift,side:rec.side,conflict:'',
+       reportLine:rec.reportLine,reportTeam:rec.reportTeam,autoShift:!!rec.autoShift,reportAction:rec.reportAction||'',reportIssue:rec.reportIssue||(r.shift&&rec.shift&&r.shift!==rec.shift||r.side&&r.side!==rec.side?'파일명과 카톡 보고의 근무 구분이 다릅니다.':''),shift:rec.shift||r.shift,side:rec.side,conflict:'',
        from_chat:true,manual_sender:false,manualReport:false,manualLink:true,trade:r.trade||rec.trade});
    }
    discover();run(()=>processPlans(true));
@@ -2767,7 +2864,7 @@ function csvFile(headers,rows){
  const quote=x=>{let s=String(x??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  return new Blob(['\ufeff'+[headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
 }
-function logFile(reports=state.reports){return csvFile(['작업번호','원본','변경 파일명','발신자','팀','시트','촬영일','평일·휴일','구분 근거','시각','시간대','출퇴근','직종별 인원','결과','분류','사진 삽입','인원 입력','사진 위치','인원 위치','처리 내용','SHA-256','카톡 사진 행','보고 행','보고 팀','분류 근거','시간 범위 일치 후보','기준 시각','시각 차이'],reports.map(({p,result,mode,step,place,value,note})=>[p.task,p.filename,p.name,p.sender,p.team,p.sheet,p.day,p.dayType,calendarInfo(p.day,p.dayOverride).reason,p.clock,p.shift,p.side,p.counts.map(([j,n])=>j+' '+n+'명').join(' / '),result,mode,step,step,place,value,note,p.hash,p.chatline,p.reportLine,p.reportTeam,p.reportMode,p.clockChoices,p.targetTime,p.timeDelta]))}
+function logFile(reports=state.reports){return csvFile(['작업번호','원본','변경 파일명','발신자','팀','시트','촬영일','평일·휴일','구분 근거','시각','시간대','출퇴근','직종별 인원','결과','분류','사진 삽입','인원 입력','사진 위치','인원 위치','처리 내용','SHA-256','카톡 사진 행','보고 행','보고 팀','분류 근거','시간 범위 일치 후보','출근 기준 또는 퇴근 마지막 시각','출근 시각 차이','퇴근 구간 시작','카톡 보고','근무 구분 판정'],reports.map(({p,result,mode,step,place,value,note})=>[p.task,p.filename,p.name,p.sender,p.team,p.sheet,p.day,p.dayType,calendarInfo(p.day,p.dayOverride).reason,p.clock,p.shift,p.side,p.counts.map(([j,n])=>j+' '+n+'명').join(' / '),result,mode,step,step,place,value,note,p.hash,p.chatline,p.reportLine,p.reportTeam,p.reportMode,p.clockChoices,p.targetTime,p.timeDelta,p.exitStart,p.reportLine?messageLabel(p):'',p.reportMode==='관리자 지정'?'관리자 지정':p.autoShift?'촬영 시각':p.reportLine?'보고와 대조':'']))}
 function peopleFile(plans=state.plans){
  return csvFile(['작업번호','촬영일','평일·휴일','발신자','팀','원본 파일명','사진 속 번호','안전모·모자','바깥 상의','상의 종류','직종','분류 근거','분류 상태'],plans.flatMap(p=>p.people.map((v,i)=>[p.task,p.day,p.dayType,p.sender,p.team,p.filename,i+1,v.head,v.top,v.vest,v.selected,v.rule,p.status])));
 }
@@ -2807,7 +2904,7 @@ function openEditor(idx){
  '<div id="edDayType" aria-live="polite"></div>'+
  '<label>시간대'+choose('edShift',shifts,row.manualReport?row.manualShift:'','보고 자동 적용')+'</label><label>출퇴근'+choose('edSide',sides,row.manualReport?row.manualSide:'','보고 자동 적용')+'</label>'+
  '<label>사진 직종 단서'+choose('edJob',jobs,row.trade,'지정 안 함')+'</label><label>고정 팀<input readonly id="edTeam" value="'+esc(p.team)+'"></label></div>'+
- '<p class="hint">보고가 누락되거나 잘못된 경우에만 근무 구분과 출퇴근을 직접 지정하세요. 직접 지정해도 사진 시각과 기준 시각을 ±10분으로 대조합니다.</p></div></div>'+
+ '<p class="hint">보고가 누락되거나 잘못된 경우에만 근무 구분과 출퇴근을 직접 지정하세요. 직접 지정해도 출근은 ±10분, 퇴근은 해당 근무 구간으로 대조합니다.</p></div></div>'+
  '<div class="row" id="peopleTitle"><h3>사람별 판독값</h3><button class="small" id="personAdd">'+ic('plus')+'인원 추가</button></div>'+
  '<div class="scroll"><div class="person head"><div>번호</div><div>안전모·모자</div><div>바깥 상의</div><div>상의 구분</div><div>직종 지정</div><div></div></div><div id="persons"></div></div>';
  picURL=URL.createObjectURL(row.file);$('picture').src=picURL;$('picture').onclick=()=>$('editor').classList.toggle('magnified');
@@ -2817,8 +2914,8 @@ function openEditor(idx){
    const clock=$('edTime').value,ranges=settings(false).ranges,chosen=$('edShift').value&&$('edSide').value;
    const check=schedule({...row,clock,manualReport:!!chosen,manualShift:$('edShift').value,manualSide:$('edSide').value},ranges,$('edTeam').value);
    const caption=row.reportLine?(row.reportSender||row.sender)+' · '+(row.reportIssue||messageLabel(row)):'보고 미연결';
-   const match=clockCandidates(clock,ranges).join(' / ')||'일치 범위 없음';
-   $('edClockInfo').innerHTML='<b>'+esc(caption)+'</b><br>사진 시각 판정 · '+esc(match)+'<br><span class="'+(check.why?'warn':'ok')+'">'+esc(check.why||'기준 '+check.targetTime+' · '+check.timeDelta+' (범위 내)')+'</span>';
+   const match=clockCandidates(clock,ranges,check.side).join(' / ')||'일치 범위 없음';
+   $('edClockInfo').innerHTML='<b>'+esc(caption)+'</b><br>사진 시각 판정 · '+esc(match)+'<br><span class="'+(check.why?'warn':'ok')+'">'+esc(check.why||(check.exitStart?'퇴근 구간 '+windowText(check.exitStart,check.targetTime):'기준 '+check.targetTime+' · '+check.timeDelta)+' (범위 내)')+'</span>';
  };
  for(const id of ['edTime','edShift','edSide','edSender'])$(id).addEventListener('input',refreshClock);
  refreshClock();
