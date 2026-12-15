@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hsm4cMn3I8zJviMw9PygnWl/414Iccmhpk8dlRCT+i8='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pS8cAWOp0xz+lmoTw9ZicPZjjz1quAeftrnkEIEkMfY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -283,12 +283,12 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <p class="fine bottom"><b>퇴근 기본값</b>은 조출 06:29, 주간 16:29, 연장 22:29입니다. 야간 퇴근과 철야 출근·퇴근은 직접 입력하세요. 시작과 종료 모두 기준 시각 앞뒤 10분까지 인정하며, 기준이 비어 있거나 범위를 벗어나면 검토가 필요합니다.</p>
 
 </div></details>
-<details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">주말·공휴일 자동</span></summary>
+<details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">2024~2030년 자동</span></summary>
 <div class="detailsBody">
-<p class="hint">사진에 찍힌 날짜를 기준으로 토요일, 일요일, 국내 공휴일과 대체공휴일을 휴일로 표시합니다. 공휴일 자료는 2024~2027년을 포함합니다. 다른 연도의 월~금요일은 직접 지정할 때까지 검토 대상으로 남습니다.</p>
+<p class="hint">사진에 찍힌 날짜를 기준으로 토요일·일요일과 <b>2024~2030년 국내 공휴일·대체공휴일</b>을 휴일로 표시합니다. 이 기간 밖의 월~금요일은 직접 지정할 때까지 검토 대상으로 남습니다.</p>
 <div class="row dayControls"><div class="flex"><input aria-label="구분을 확인할 날짜" id="dayCheck" type="date" min="1900-03-01" max="9999-12-31" value="2026-12-15"><output id="checkLabel" for="dayCheck"></output></div>
 <div class="flex"><select id="customType" aria-label="해당 날짜 적용 기준"><option value="">달력 기준</option><option>평일</option><option>휴일</option></select><button class="small" id="setDay">날짜에 적용</button></div></div>
-<p class="hint">별도 휴무일 등 현장 예외가 있으면 해당 날짜의 모든 사진에 한 번에 적용하세요. ‘설정 저장’에 예외 날짜가 포함됩니다.</p><div id="overrides" class="flex"></div>
+<p class="hint">2028~2030년은 현행 기준으로 계산한 예정일입니다. 임시공휴일이나 선거일 변경, 현장 휴무일은 날짜별로 지정하세요. ‘설정 저장’에 예외 날짜가 포함됩니다.</p><div id="overrides" class="flex"></div>
 </div></details>
 <details><summary><svg><use href="#photo-ic"/></svg>복장별 직종과 사진 크기 <span class="tag" id="sizeBadge">칸에 맞춤</span></summary>
 <div class="detailsBody">
@@ -2782,6 +2782,13 @@ const KR_DAYS=(()=>{
  year(2026,'0216 0217 0218','0524','0924 0925 0926',{삼일절:'0302',부처님오신날:'0525',광복절:'0817',개천절:'1005'});
  put(2026,'0603','전국동시지방선거일');
  year(2027,'0206 0207 0208','0513','0914 0915 0916',{설:'0209',노동절:'0503',제헌절:'0719',광복절:'0816',개천절:'1004',한글날:'1011',성탄절:'1227'});
+ // 2028년 한국천문연구원 사전 달력자료, 2029~2030년 한국 음력과 현행 공휴일 규정 기준.
+ // 임기만료 선거 예정일은 공직선거법 제34조 적용. 2030-06-05는 다음날이 현충일이라 한 주 뒤.
+ year(2028,'0126 0127 0128','0502','1002 1003 1004',{'개천절·추석':'1005'});
+ put(2028,'1003','개천절·추석');put(2028,'0412','국회의원 선거일(예정)');
+ year(2029,'0212 0213 0214','0520','0921 0922 0923',{어린이날:'0507',부처님오신날:'0521',추석:'0924'});
+ year(2030,'0202 0203 0204','0509','0911 0912 0913',{설:'0205',어린이날:'0506'});
+ put(2030,'0327','대통령 선거일(예정)');put(2030,'0612','전국동시지방선거일(예정)');
  return days;
 })();
 const knownKind=v=>v==='휴일'||v==='평일';
@@ -2793,7 +2800,7 @@ function calendarInfo(day,exception=''){
  const reason=KR_DAYS.get(day);
  if(reason)return {kind:'휴일',reason:dow+' · '+reason};
  if(weekday===0||weekday===6)return {kind:'휴일',reason:dow};
- if(day<'2024-01-01'||day>'2027-12-31')return {kind:'',reason:'공휴일 자료 범위 밖 · 날짜별 설정 필요'};
+ if(day<'2024-01-01'||day>'2030-12-31')return {kind:'',reason:'공휴일 자료 범위 밖 · 날짜별 설정 필요'};
  return {kind:'평일',reason:dow};
 }
 function dateCaption(day,kind) {
@@ -3690,7 +3697,7 @@ function dateInspect(){
  const day=$('dayCheck').value;
  $('customType').value=specialDays.get(day)||'';
  $('checkLabel').innerHTML=calendarPreview(day);
- $('calendarTag').textContent='주말·공휴일 자동'+(specialDays.size?' / 예외 '+specialDays.size+'일':'');
+ $('calendarTag').textContent='2024~2030년 자동'+(specialDays.size?' / 예외 '+specialDays.size+'일':'');
  $('overrides').innerHTML=[...specialDays].sort().map(([d,t])=>'<button class="small" data-unset="'+d+'" aria-label="'+d+' 예외 해제">'+d+' '+t+' ×</button>').join('');
 }
 function changeDatePolicy(day,value){
