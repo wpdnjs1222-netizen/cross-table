@@ -39,6 +39,10 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 #run,#classify,#output{scroll-margin-top:14px}
 
 #outputResult{scroll-margin-top:16px}h2 small{font-size:.89rem;color:#526963;letter-spacing:-.02em;font-weight:500}#photoZip:enabled{color:white;background:var(--accent);border-color:var(--accent)}
+
+.dayControls{padding:12px;background:#f4f8f5;border-radius:8px}.dayControls output,#edDayType{font-size:.9rem;font-weight:600}
+.dayControls .flex{flex-wrap:wrap}.dayLabel{display:inline-block;font-size:.85rem;border-radius:4px;line-height:1.5;padding:1px 6px;background:#e3f3ec;color:#0c6551;white-space:nowrap;font-weight:600}.dayLabel.vac{background:#fff0e6;color:#934121}.dayLabel.hold{background:#f0f2f5;color:#4e5c60}
+#edDayType{grid-column:1 / -1}#resultMeta{flex-wrap:wrap}#overrides:empty{display:none}#calendarTag{white-space:normal}
 </style>
 </head>
 <body>
@@ -48,6 +52,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <symbol id="excel-ic" viewBox="0 0 24 24"><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2ZM14 2v6h6M4 11h16M4 16h16M11 11v11"/></symbol>
 <symbol id="play-ic" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z"/></symbol>
 <symbol id="download-ic" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="calendar-ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 15h2M12 15h4"/></symbol>
 <symbol id="clock-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
 <symbol id="person-ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 5 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 6"/></symbol>
 <symbol id="key-ic" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5.5"/><path d="M12 11l9-9m-4 4 3 3m-6 0 2 2"/></symbol>
@@ -71,6 +76,13 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="scroll maps"><table><thead><tr><th>카톡 발신자</th><th>팀 이름</th><th>엑셀 시트</th><th><i class="dot blue"></i>파란 조끼</th><th><i class="dot red"></i>빨간 조끼</th><th>삭제</th></tr></thead><tbody id="rowsMap"></tbody></table></div>
 <div id="mapWarn" class="error"></div>
 <div class="rules">
+<details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">주말·공휴일 자동</span></summary>
+<div class="detailsBody">
+<p class="hint">사진에 찍힌 날짜를 기준으로 토요일, 일요일, 국내 공휴일과 대체공휴일을 휴일로 표시합니다. 공휴일 자료는 2024~2027년을 포함합니다. 다른 연도의 월~금요일은 직접 지정할 때까지 검토 대상으로 남습니다.</p>
+<div class="row dayControls"><div class="flex"><input aria-label="구분을 확인할 날짜" id="dayCheck" type="date" min="1900-03-01" max="9999-12-31" value="2026-12-15"><output id="checkLabel" for="dayCheck"></output></div>
+<div class="flex"><select id="customType" aria-label="해당 날짜 적용 기준"><option value="">달력 기준</option><option>평일</option><option>휴일</option></select><button class="small" id="setDay">날짜에 적용</button></div></div>
+<p class="hint">별도 휴무일 등 현장 예외가 있으면 해당 날짜의 모든 사진에 한 번에 적용하세요. ‘설정 저장’에 예외 날짜가 포함됩니다.</p><div id="overrides" class="flex"></div>
+</div></details>
 <details id="times"><summary><svg><use href="#clock-ic"/></svg>시간대별 출퇴근 기준 <span class="tag" id="timeBadge">미설정</span></summary>
 <div class="detailsBody">
 <p class="hint">사진에 표시된 시각을 기준으로 시작 시각은 포함하고 종료 시각은 제외합니다. 자정을 넘는 범위도 설정할 수 있습니다. 비어 있거나 겹치는 구간의 사진은 검토 대상입니다.</p>
@@ -116,7 +128,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 </div></section>
 <section id="classify"><div class="row sectionHead"><h2><span>제3부</span>1차 결과 <small>사진 분류</small></h2><div class="flex"><button id="photoZip" disabled><svg><use href="#download-ic"/></svg>1차 사진 ZIP 저장</button><button id="rebuild" class="outline" disabled>수정값 반영</button></div></div>
 <div class="panel"><div class="row stageIntro"><p class="fine">파일명이 확정된 사진과 전체 작업기록을 ZIP에 담습니다. 검토할 사진은 확인 버튼을 눌러 수정하세요.</p><button class="small" id="firstLog" disabled>1차 기록 CSV</button></div><div class="row"><div class="flex" id="resultMeta"></div><div class="flex" id="filters" hidden>
-<select id="dates" aria-label="촬영일 필터"></select><select id="teams" aria-label="팀 필터"></select><label class="check"><input type="checkbox" id="onlyErrors">검토·오류만</label></div></div>
+<select id="dates" aria-label="촬영일 필터"></select><select id="dayFilter" aria-label="평일·휴일 필터"><option value="">평일·휴일 전체</option><option>평일</option><option>휴일</option></select><select id="teams" aria-label="팀 필터"></select><label class="check"><input type="checkbox" id="onlyErrors">검토·오류만</label></div></div>
 <div id="preview" class="scroll"></div><div id="summary"></div>
 </div></section>
 <section id="output"><div class="row sectionHead"><h2><span>제4부</span>2차 작업</h2><div class="flex"><button id="reset2" class="plain">2차 자료 비우기</button></div></div>
@@ -136,7 +148,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <section id="outputResult"><div class="row sectionHead"><h2><span>제5부</span>2차 결과 <small>엑셀 작성</small></h2><div class="flex"><label class="check"><input type="checkbox" id="issues2">검토·오류만</label><button id="log" disabled>작업기록 CSV</button><button id="download" class="outline" disabled><svg><use href="#download-ic"/></svg>결과 일괄 다운로드</button></div></div>
 <div class="panel"><div id="questions"></div><div id="metric"></div><div id="daily"></div>
 <div id="ledger" class="scroll"></div>
-<p class="fine bottom">평일 REV1 전용입니다. 돌관비 주간은 증빙에서 제외합니다. 원본에 칸이 없거나 수식·표기가 맞지 않는 경우와 주말 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
+<p class="fine bottom">평일 REV1 전용입니다. 돌관비 주간은 증빙에서 제외합니다. 원본에 칸이 없거나 수식·표기가 맞지 않는 경우와 휴일 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
 </div></section>
 <footer>© 2026 기록관리도구R / 류제원 · 출처 표기 시 공유 가능</footer>
 </main>
@@ -1255,7 +1267,9 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
   window.extraSheets=function(items,workdate) {
     const day=new Date(workdate+'T00:00:00Z');
     if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0,10)!==workdate) throw Error('작업일을 YYYY-MM-DD 형식으로 입력해 주세요.');
-    const dow=day.getUTCDay(),dayLabel=workdate+' ('+'일월화수목금토'[dow]+')';
+    const dow=day.getUTCDay();
+    const kind=items.find(it=>it.target&&it.dayType)?.dayType || items.find(it=>it.dayType)?.dayType || (dow===0||dow===6?'휴일':'평일');
+    const dayLabel=workdate+' ('+'일월화수목금토'[dow]+') '+kind;
     const teams=new Map(),groups=new Map(),counts=new Map(),extras=[];
     for (const it of items) {
       if (!valid(it)) continue;
@@ -1270,7 +1284,7 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     }
     for (const [k,values] of groups) if (values.size===1) counts.set(k,values.values().next().value);
     const result={'증빙 인원':summary(teams,counts,dayLabel,groups.size-counts.size)};
-    if (extras.length) result[EXTRA]=photoSheet(extras,counts,dayLabel,dow===0||dow===6?'휴일':'평일');
+    if (extras.length) result[EXTRA]=photoSheet(extras,counts,dayLabel,kind);
     addReports(result,items);
     return result;
   };
@@ -1654,6 +1668,58 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
 })();
 
 ;
+// 대한민국 휴일 대조표. 날짜와 사진은 달력 서버로 보내지 않는다.
+// 한국천문연구원 연도별 월력요항 https://astro.kasi.re.kr/kor/life/post/calendarData
+// 2024-10-01, 2025-01-27·06-03 임시공휴일, 2026년 노동절·제헌절 반영.
+const KR_DAYS=(()=>{
+ const days=new Map;
+ const put=(y,codes,desc)=>codes.split(' ').forEach(code=>days.set(y+'-'+code.slice(0,2)+'-'+code.slice(2),desc));
+ const year=(y,lunar,buddha,chuseok,substitutes)=>{
+  const fixed={'0101':'새해 첫날','0301':'삼일절','0505':'어린이날','0606':'현충일','0815':'광복절','1003':'개천절','1009':'한글날','1225':'성탄절'};
+  if(y>=2026){fixed['0501']='노동절';fixed['0717']='제헌절'}
+  for(const [date,title] of Object.entries(fixed))put(y,date,title);
+  put(y,lunar,'설 연휴');put(y,buddha,buddha==='0505'?'어린이날·부처님오신날':'부처님오신날');put(y,chuseok,'추석 연휴');
+  for(const [name,code] of Object.entries(substitutes))put(y,code,name+' 대체공휴일');
+ };
+ year(2024,'0209 0210 0211','0515','0916 0917 0918',{설:'0212',어린이날:'0506'});
+ put(2024,'0410','국회의원 선거일');put(2024,'1001','임시공휴일');
+ year(2025,'0128 0129 0130','0505','1005 1006 1007',{삼일절:'0303','어린이날·부처님오신날':'0506',추석:'1008'});
+ put(2025,'0127','임시공휴일');put(2025,'0603','대통령 선거일');
+ year(2026,'0216 0217 0218','0524','0924 0925 0926',{삼일절:'0302',부처님오신날:'0525',광복절:'0817',개천절:'1005'});
+ put(2026,'0603','전국동시지방선거일');
+ year(2027,'0206 0207 0208','0513','0914 0915 0916',{설:'0209',노동절:'0503',제헌절:'0719',광복절:'0816',개천절:'1004',한글날:'1011',성탄절:'1227'});
+ return days;
+})();
+const knownKind=v=>v==='휴일'||v==='평일';
+function calendarInfo(day,exception=''){
+ if(!validDay(day))return {kind:'',reason:'날짜 미확인'};
+ const weekday=new Date(day+'T00:00:00Z').getUTCDay();
+ const dow='일월화수목금토'[weekday]+'요일';
+ if(knownKind(exception))return {kind:exception,reason:dow+' · 현장 지정'};
+ const reason=KR_DAYS.get(day);
+ if(reason)return {kind:'휴일',reason:dow+' · '+reason};
+ if(weekday===0||weekday===6)return {kind:'휴일',reason:dow};
+ if(day<'2024-01-01'||day>'2027-12-31')return {kind:'',reason:'공휴일 자료 범위 밖 · 날짜별 설정 필요'};
+ return {kind:'평일',reason:dow};
+}
+function dateCaption(day,kind) {
+ if(!validDay(day))return '날짜 미확인';
+ const [y,m,d]=day.split('-');
+ return y+'년 '+Number(m)+'월 '+Number(d)+'일('+(knownKind(kind)?kind:'검토 필요')+')';
+}
+function readPhotoDate(label,explicit=''){
+ const legacy=label.match(/^(\d{4})(\d{2})(\d{2})$/);
+ const a=legacy||label.match(/^(\d{4})년 (\d{1,2})월 (\d{1,2})일\((평일|휴일)\)$/);
+ test(a,'사진 파일명의 날짜와 평일·휴일 표시를 확인해 주세요.');
+ const day=a[1]+'-'+a[2].padStart(2,'0')+'-'+a[3].padStart(2,'0');
+ test(validDay(day),'사진 파일명의 촬영일이 유효하지 않습니다.');
+ const info=calendarInfo(day,explicit);
+ test(info.kind,info.reason);
+ test(legacy||a[4]===info.kind,'사진 파일명의 평일·휴일 구분이 기준과 다릅니다.');
+ return {day,dayType:info.kind,dayOverride:explicit,dayReason:info.reason};
+}
+
+;
 'use strict';
 const jobs=['배관공','철골공','용접공','덕트공','화기원','유도원','신호수'],red=jobs.slice(4),blue=jobs.slice(0,2);
 const shifts=['조출','주간','연장','야간','철야'],sides=['출근','퇴근'];
@@ -1694,11 +1760,12 @@ function renamePlan(rows,settings) {
     const counts=jobs.map(j=>[j,people.filter(p=>p.selected===j).length]).filter(x=>x[1]);
     const total=counts.reduce((n,x)=>n+x[1],0),time=schedule(r,settings.ranges);
     const sheet=m.sheet||team;
-    const base={...r,task:idx+1,people,counts,total,team,sheet,shift:time.shift||'',side:time.side||'',name:'',note:'',classified:false};
+    const dayOverride=settings.exceptions?.get(r.day)||'',cal=calendarInfo(r.day,dayOverride);
+    const base={...r,task:idx+1,people,counts,total,team,sheet,dayType:cal.kind,dayReason:cal.reason,dayOverride,shift:time.shift||'',side:time.side||'',name:'',note:'',classified:false};
     if(r.skip)return {...base,status:'제외',note:'직접 제외'};
     const missing=people.find(p=>!p.selected);
     let reason=r.error||r.conflict||(!r.sender?'발신자 확인 필요':'')||
-      (!validDay(r.day)?'사진에 찍힌 연·월·일 확인 필요':'')||(!hhmm(r.clock)?'사진에 찍힌 시각 확인 필요':'')||
+      (!validDay(r.day)?'사진에 찍힌 연·월·일 확인 필요':'')||(!cal.kind?cal.reason:'')||(!hhmm(r.clock)?'사진에 찍힌 시각 확인 필요':'')||
       (r.verify||'')||(!team?'발신자별 팀 지정 필요':'')||
       (settings.teams&&!Object.hasOwn(settings.teams,sheet)?'양식에 일치하는 팀 시트가 없습니다.':'')||
       (!Number.isInteger(r.order)||r.order<1||r.order>99999999?'순번 확인 필요':'')||
@@ -1708,7 +1775,7 @@ function renamePlan(rows,settings) {
       (r.trade&&!counts.some(([j])=>j===r.trade)?'파일명·대화와 판독 직종 불일치':'');
     if(!reason){
       const ext=r.filename.split('.').pop().toLowerCase();
-      const name=[r.day.replaceAll('-',''),token(team),time.shift,time.side,'총'+total+'명',counts.map(([j,n])=>j+n+'명').join('+'),
+      const name=[dateCaption(r.day,cal.kind),token(team),time.shift,time.side,'총'+total+'명',counts.map(([j,n])=>j+n+'명').join('+'),
         token(r.sender),String(r.order).padStart(3,'0'),r.clock.replace(':',''),r.hash.slice(0,10)].join('_')+'.'+ext;
       if(new TextEncoder().encode(name).length<=250&&token(r.sender)&&token(team)){
         return {...base,name,classified:true,status:'분류 완료',renamed:new File([r.file],name,{type:r.file.type})};
@@ -1722,14 +1789,15 @@ function readName(p,name) {
   const f=name.normalize('NFC').split('_'), msg='분류 기록과 사진 이름이 일치하지 않습니다.';
   test(f.length===10,msg);
   const [date,t,shift,side,headcount,parts,sender,sn,hm,suffix]=f;
-  const day=date.replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3');
+  const {day,dayType}=readPhotoDate(date,p.dayOverride||'');
+  test(!p.dayType||dayType===p.dayType,'분류기록과 사진의 평일·휴일 구분이 다릅니다.');
   const clock=hm.slice(0,2)+':'+hm.slice(2);
   test(validDay(day)&&hhmm(clock)&&day===p.day&&clock===p.clock&&t===token(p.team)&&sender===token(p.sender)&&+sn===p.order,msg);
   test(shifts.includes(shift)&&sides.includes(side)&&shift===p.shift&&side===p.side&&suffix.split('.')[0]===p.hash.slice(0,10),msg);
   const counts=parts.split('+').map(x=>{const a=x.match(/^([가-힣]+)([1-9]\d*)명$/);test(a&&jobs.includes(a[1]),'직종·인원 표기 확인 필요');return [a[1],Number(a[2])]});
   const total=counts.reduce((n,x)=>n+x[1],0);
   test(headcount==='총'+total+'명'&&total===p.total&&keyOf(counts)===keyOf(p.counts),'직종별 인원 또는 총원 불일치');
-  return {day,clock,team:p.team,shift,side,counts,total};
+  return {day,dayType,clock,team:p.team,shift,side,counts,total};
 }
 const digest=async file=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer())),c=>c.toString(16).padStart(2,'0')).join('');
 function failed(p,note){
@@ -1760,13 +1828,13 @@ async function arrange(plans,settings,progress){
         if(excluded)note.push('돌관비 주간 증빙 제외');
         else {
           const k=keyOf(d.day,d.team,info?.slot);
-          const weekend=[0,6].includes(new Date(d.day+'T00:00:00Z').getUTCDay());
-          if(info?.write&&!info.warning.length&&!weekend&&!used.has(k)){
+          const holiday=d.dayType==='휴일';
+          if(info?.write&&!info.warning.length&&!holiday&&!used.has(k)){
             target=d.team;slot=info.slot;data_cell=d.team+'!'+info.cell;used.add(k);
             note.push(...info.warning);
           }else{
             target='추가 증빙';
-            note.push(weekend?'주말 촬영 · 평일 양식 구분 보호':!info?'원본에 해당 직종·시간대 칸 없음':info.warning.length?info.warning.join(' · '):'원본 칸에 복수 사진');
+            note.push(holiday?'휴일 촬영 · 평일 양식 구분 보호':!info?'원본에 해당 직종·시간대 칸 없음':info.warning.length?info.warning.join(' · '):'원본 칸에 복수 사진');
           }
         }
         const it={...p,...d,...image,status:'확정',label:[trade,d.shift,d.side].join(' · '),trade,cost,copy:!!i,
@@ -1806,7 +1874,7 @@ const transferIO=(()=>{
   const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
   const int=(n,lo=1,hi=99999999)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
   const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(s)&&!Object.hasOwn(Object.prototype,s);
-  const textKeys={id:96,sender:150,team:100,sheet:100,hash:128,filename:512,name:512,day:10,clock:5,
+  const textKeys={id:96,sender:150,team:100,sheet:100,hash:128,filename:512,name:512,day:10,dayType:2,dayOverride:2,clock:5,
     shift:12,side:12,trade:20,note:1500,status:30};
   const personKeys={head:20,top:20,vest:20,manual:20,selected:20,trade:100,rule:200};
   const fields=(obj,spec)=>Object.fromEntries(Object.entries(spec).map(([k,max])=>[k,clean(obj?.[k],max)]));
@@ -1832,12 +1900,12 @@ const transferIO=(()=>{
     test(new TextEncoder().encode(text).length<=MAX_JSON,'분류 기록 용량이 큽니다. 작업을 나누어 진행해 주세요.');
     return text;
   }
-  function strictName(name,hash){
+  function strictName(name,hash,explicit='',exceptions=null){
     const invalid='1단계에서 만든 사진 파일명 형식과 다릅니다.';
     test(hashPattern.test(hash)&&typeof name==='string'&&new TextEncoder().encode(name).length<=250,invalid);
     const parts=name.split('_');test(parts.length===10,invalid);
     const [date,team,shift,side,head,labels,sender,sn,hm,tail]=parts;
-    test(/^\d{8}$/.test(date)&&/^\d{4}$/.test(hm)&&/^\d{3,8}$/.test(sn)&&+sn>0&&String(+sn).padStart(3,'0')===sn,invalid);
+    test(/^\d{4}$/.test(hm)&&/^\d{3,8}$/.test(sn)&&+sn>0&&String(+sn).padStart(3,'0')===sn,invalid);
     test([team,sender].every(s=>s&&token(s)===s&&s!=='.'&&s!=='..'&&!Object.hasOwn(Object.prototype,s)),invalid);
     test(/^[0-9a-f]{10}\.(?:jpeg|jpg|jfif|png|webp|bmp|tiff?)$/.test(tail),invalid);
     test(tail.slice(0,10)===hash.slice(0,10),'파일명의 SHA-256 앞 10자리와 사진 내용이 다릅니다.');
@@ -1849,13 +1917,19 @@ const transferIO=(()=>{
     test(counts.every(([job],i)=>!i||jobs.indexOf(job)>jobs.indexOf(counts[i-1][0])),'직종 중복 또는 순서 오류입니다.');
     const total=counts.reduce((sum,x)=>sum+x[1],0);
     test(int(total,1,9999)&&head==='총'+total+'명','사진의 총원과 직종별 인원 합계가 다릅니다.');
-    const day=date.slice(0,4)+'-'+date.slice(4,6)+'-'+date.slice(6);
+    let info;
+    if(exceptions?.size){
+      for(const [key,value] of exceptions){
+        if(date===dateCaption(key,value)||date===key.replaceAll('-','')){explicit=value;break}
+      }
+    }
+    info=readPhotoDate(date,explicit);
     const clock=hm.slice(0,2)+':'+hm.slice(2);
-    const p={name,filename:name,team,sheet:team,day,clock,shift,side,sender,order:+sn,counts,total,hash};
+    const p={name,filename:name,team,sheet:team,...info,clock,shift,side,sender,order:+sn,counts,total,hash};
     readName(p,name);
     return p;
   }
-  function restore(raw){
+  function restore(raw,exceptions){
     test(isObj(raw),'분류 기록 행 형식이 다릅니다.');
     for(const [key,max] of Object.entries(textKeys)){
       if(raw[key]!=null)test(typeof raw[key]==='string'&&raw[key].length<=max,'분류 기록의 '+key+' 값을 확인해 주세요.');
@@ -1870,6 +1944,7 @@ const transferIO=(()=>{
     p.day=dayOrBlank(p.day);p.clock=hhmm(p.clock)?p.clock:'';
     if(!hashPattern.test(p.hash))p.hash='';
     if(!p.sheet)p.sheet=p.team;
+    test((!p.dayType||knownKind(p.dayType))&&(!p.dayOverride||knownKind(p.dayOverride)),'평일·휴일 구분을 확인해 주세요.');
     if(!p.classified){
       test(!p.name,'미확정 기록에 변경된 파일명이 포함되어 있습니다.');
       p.note=p.note||(p.skip?'직접 제외':'이전 단계에서 분류하지 못한 사진입니다.');
@@ -1890,7 +1965,9 @@ const transferIO=(()=>{
     }
     const verified=jobs.map(j=>[j,p.people.filter(v=>v.selected===j).length]).filter(a=>a[1]);
     test(keyOf(verified)===keyOf(p.counts),'사람별 판독값과 직종별 인원 합계가 다릅니다.');
-    strictName(p.name,p.hash);
+    const parsed=strictName(p.name,p.hash,p.dayOverride,/^\d{8}_/.test(p.name)?exceptions:null);
+    if(!p.dayType)p.dayType=parsed.dayType;
+    if(!p.dayOverride)p.dayOverride=parsed.dayOverride;
     readName(p,p.name);
     return p;
   }
@@ -1965,7 +2042,7 @@ const transferIO=(()=>{
     }
     return {metadata,photos,bad,hasRecord};
   }
-  async function decode(files,existingPlans=[]){
+  async function decode(files,existingPlans=[],exceptions=null){
     const warnings=[],plans=[],ids=new Set();
     const {metadata,photos,bad,hasRecord}=await unpack(files,warnings);
     const previous=!hasRecord&&Array.isArray(existingPlans)&&existingPlans.length>0;
@@ -1986,7 +2063,7 @@ const transferIO=(()=>{
       const name=clean(raw?.name);
       if(name)ordered.add(name);
       let p;
-      try{p=restore(raw)}catch(e){p=blocked(raw,e.message)}
+      try{p=restore(raw,exceptions)}catch(e){p=blocked(raw,e.message)}
       if(p.name){
         const filesFor=byName.get(p.name)||[];
         if(!filesFor.length)reject(p,'기록에 해당하는 사진이 없습니다.');
@@ -1999,7 +2076,7 @@ const transferIO=(()=>{
       if(ordered.has(name))continue;
       if(hasRecord||previous){plans.push(blocked({filename:name,hash},'분류 기록에 없는 파일명입니다.'));continue}
       try{
-        const parsed=strictName(name,hash);
+        const parsed=strictName(name,hash,'',exceptions);
         const p=project({...parsed,people:[],classified:true,trade:parsed.counts.length===1?parsed.counts[0][0]:'',
           note:'파일명으로 복원 · 사람별 색상 기록 없음 · SHA-256 앞 10자리 대조'});
         plans.push(p);
@@ -2024,7 +2101,7 @@ const transferIO=(()=>{
   return {encode,decode};
 })();
 function manifest(plans){return transferIO.encode(plans)}
-async function reimport(files,existingPlans=[]){return transferIO.decode(files,existingPlans)}
+async function reimport(files,existingPlans=[],exceptions=null){return transferIO.decode(files,existingPlans,exceptions)}
 
 ;
 /* 예시 전용 모의 판독값과 색상표. 실제 사진이나 외부 API를 사용하지 않습니다. */
@@ -2086,8 +2163,8 @@ async function reimport(files,existingPlans=[]){return transferIO.decode(files,e
     ];
     // 같은 근무의 출퇴근은 2명 한 번만, 직종이 섞인 사진은 한 건으로 확인합니다.
     const specs=[
-      [1,'2026-12-14','17:14',2,'배관공',['파랑','검정']],
-      [1,'2026-12-14','19:04',3,'배관공',['검정','파랑']],
+      [1,'2026-12-25','17:14',2,'배관공',['파랑','검정']],
+      [1,'2026-12-25','19:04',3,'배관공',['검정','파랑']],
       [0,'2026-12-15','05:21',0,'배관공+용접공',['파랑','노랑','검정']],
       [0,'2026-12-15','17:15',2,'화기원',['빨강']],
       [0,'','19:11',3,'화기원',['빨강']]
@@ -2104,7 +2181,7 @@ async function reimport(files,existingPlans=[]){return transferIO.decode(files,e
       photos.push(new File([blob],name,{type:'image/png'}));
       if(day&&day!==current){
         current=day;
-        lines.push('--------------- '+(day==='2026-12-14'?'2026년 12월 14일 월요일':'2026년 12월 15일 화요일')+' ---------------');
+        lines.push('--------------- '+(day==='2026-12-25'?'2026년 12월 25일 금요일':'2026년 12월 15일 화요일')+' ---------------');
       }
       const [hour,minute]=clock.split(':').map(Number);
       const sent=(hour>=12?'오후 ':'오전 ')+(hour%12||12)+':'+number(minute+2);
@@ -2173,6 +2250,31 @@ function timeSet(values=[]){
 function getMap(){
  return qa('#rowsMap tr').map(tr=>{const [sender,team,sheet,blue,red]=qa('input,select',tr).map(x=>x.value.normalize('NFC').trim());return {sender,team,sheet,blue,red}}).filter(r=>r.sender||r.team||r.sheet||r.blue||r.red);
 }
+let specialDays=new Map();
+function dayBadge(type){
+ return '<span class="dayLabel '+(type==='휴일'?'vac':type==='평일'?'':'hold')+'">'+(knownKind(type)?type:'검토 필요')+'</span>';
+}
+function calendarPreview(day){
+ const v=calendarInfo(day,specialDays.get(day));
+ return (validDay(day)?esc(dateCaption(day,v.kind))+' · ':'')+esc(v.reason);
+}
+function dateInspect(){
+ const day=$('dayCheck').value;
+ $('customType').value=specialDays.get(day)||'';
+ $('checkLabel').innerHTML=calendarPreview(day);
+ $('calendarTag').textContent='주말·공휴일 자동'+(specialDays.size?' / 예외 '+specialDays.size+'일':'');
+ $('overrides').innerHTML=[...specialDays].sort().map(([d,t])=>'<button class="small" data-unset="'+d+'" aria-label="'+d+' 예외 해제">'+d+' '+t+' ×</button>').join('');
+}
+function changeDatePolicy(day,value){
+ if(!validDay(day)){toast('적용할 날짜를 선택하세요.');return}
+ if(knownKind(value))specialDays.set(day,value);else specialDays.delete(day);
+ $('saved').textContent='';dateInspect();
+ if(state.plans.length)run(async()=>{await processPlans(true);toast('1차에 반영했습니다. 2차는 새 ZIP을 다시 올려 주세요.')});
+ else toast('날짜별 기준을 적용했습니다.');
+}
+$('dayCheck').oninput=dateInspect;
+$('setDay').onclick=()=>changeDatePolicy($('dayCheck').value,$('customType').value);
+$('overrides').onclick=e=>{const btn=e.target.closest('[data-unset]');if(btn)changeDatePolicy(btn.dataset.unset,'')};
 function settings(strict=true){
  const entries=getMap(),map=new Map,teams=new Map,aliases=new Map;
  const time=qa('#timeRows input'),ranges=timeList.map((v,i)=>({...v,a:time[i*2].value,b:time[i*2+1].value}));
@@ -2188,11 +2290,13 @@ function settings(strict=true){
  if(strict)test(!issue,issue);
  const w=+$('width').value,h=+$('height').value;
  if(strict)test([w,h].every(v=>v===0||v>=1&&v<=400),'사진 크기는 1~400 mm 범위로 입력하거나 비워 주세요.');
- return {map,ranges,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
+ return {map,ranges,exceptions:specialDays,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
 }
-function prefs(){return {version:1,map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value}}
+function prefs(){return {version:1,exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value}}
 function setPrefs(p){
  test(Array.isArray(p.map)&&Array.isArray(p.ranges)&&[...p.map,...p.ranges].every(o=>o&&typeof o==='object'),'기준설정 JSON 파일을 확인해 주세요.');
+ test(p.exceptions===undefined||Array.isArray(p.exceptions)&&p.exceptions.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&validDay(a[0])&&knownKind(a[1])),'평일·휴일 예외 날짜를 확인하세요.');
+ specialDays=new Map(p.exceptions||[]);dateInspect();
  $('rowsMap').replaceChildren();(p.map.length?p.map:[{}]).forEach(mapAdd);timeSet(p.ranges);
  $('width').value=p.width||'';$('height').value=p.height||'';$('double').checked=p.double!==false;$('mode').value=p.mode==='manual'?'manual':'ai';modeChanged();badges();
 }
@@ -2228,7 +2332,7 @@ function bindFiles(){
 }
 function dropScan(){
  Object.assign(state,{loaded:false,plans:[],rows:[],senders:[],reports:[]});
- $('notices').innerHTML='';$('senderOptions').innerHTML='';$('onlyErrors').checked=false;render();
+ $('notices').innerHTML='';$('senderOptions').innerHTML='';$('onlyErrors').checked=false;$('dayFilter').value='';render();
 }
 function clearData(){state=initial();dropScan();bindFiles();bindSecond();$('excelStatus').textContent='';$('chatTextArea').value='';$('pasteWrap').hidden=true;status('');buttons()}
 $('clear').onclick=()=>{if(!state.rows.length||confirm('1차 작업 자료와 분류결과만 비울까요? 기준설정과 2차 자료는 유지합니다.')){state.photos=[];state.chats=[];state.cache.clear();dropScan();bindFiles();$('chatTextArea').value='';$('clearKey').click();status('1차 자료를 비웠습니다.')}};
@@ -2352,9 +2456,9 @@ function render(){
  if(!state.reports.length&&len)state.reports=all;
  fillFilter('dates',ps.map(p=>p.day||'날짜 미확인'),'모든 날짜');fillFilter('teams',ps.map(p=>p.team||'팀 미지정'),'모든 팀');
  $('resultMeta').innerHTML=len?'<b>총 '+len+'건</b><span class="ok">파일명 확정 '+ps.filter(p=>p.name).length+'건</span><span class="warn">확인 필요 '+all.filter(todo).length+'건</span>':'';
- const match=all.filter(r=>(!$('onlyErrors').checked||todo(r))&&(!$('dates').value||$('dates').value===(r.p.day||'날짜 미확인'))&&(!$('teams').value||$('teams').value===(r.p.team||'팀 미지정')));
+ const match=all.filter(r=>(!$('dayFilter').value||r.p.dayType===$('dayFilter').value)&&(!$('onlyErrors').checked||todo(r))&&(!$('dates').value||$('dates').value===(r.p.day||'날짜 미확인'))&&(!$('teams').value||$('teams').value===(r.p.team||'팀 미지정')));
  const edit=p=>'<button class="small" data-edit="'+(p.task-1)+'">'+(p.skip?'복원':'확인')+'</button>';
- const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+'</small></td><td>'+esc(p.filename)+'<small class="fileName">'+esc(p.name||'이름 미확정')+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+'<small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
+ const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+'</small></td><td>'+esc(p.filename)+'<small class="fileName">'+esc(p.name||'이름 미확정')+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+'<small>'+dayBadge(p.dayType)+' '+esc(p.dayReason)+'</small><small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
  $('preview').innerHTML=preview?table(['작업','발신자 / 팀','원본 파일명 / 변경 파일명','촬영일시 / 근무','직종별 인원','분류 상태','검토'],preview):empty('photo',len?'이 조건에 해당하는 작업이 없습니다.':'작업을 시작하면 원본 파일명과 변경된 파일명이 여기에 표시됩니다.');
  const stats=new Map;
  for(const {p} of match)if(!p.skip)for(const v of p.people){
@@ -2370,7 +2474,7 @@ function renderExcel(){
  const counts=['전체','완료','검토 필요','오류 발생','제외'];
  const countHtml='<div class="counts">'+counts.map((title,i)=>'<div class="'+['','ok','warn','bad','dim'][i]+'"><b>'+(i?all.filter(r=>r.result===title).length:len)+'</b>'+title+'</div>').join('')+'</div>';
  $('metric').innerHTML=state.done?countHtml:empty('excel','분류, 사진 삽입, 인원 입력을 모두 마친 사진만 완료로 집계합니다.');
- $('daily').innerHTML=state.files.map((f,i)=>'<div class="row daily"><div><b>'+esc(f.day)+'</b>　<span class="fine">완료 '+f.results.filter(r=>r.result==='완료').length+'건 · 추가 증빙 '+f.results.filter(r=>r.extra).length+'건 · 확인 '+f.results.filter(todo).length+'건</span></div><button class="small" data-download="'+i+'">'+ic('download')+'엑셀 다운로드</button></div>').join('');
+ $('daily').innerHTML=state.files.map((f,i)=>'<div class="row daily"><div><b>'+esc(f.day)+'</b> '+dayBadge(f.dayType)+'　<span class="fine">완료 '+f.results.filter(r=>r.result==='완료').length+'건 · 추가 증빙 '+f.results.filter(r=>r.extra).length+'건 · 확인 '+f.results.filter(todo).length+'건</span></div><button class="small" data-download="'+i+'">'+ic('download')+'엑셀 다운로드</button></div>').join('');
  $('questions').innerHTML=state.groups.length?'<h3>인원 확인</h3><p class="hint">출퇴근 인원이 다르거나 한쪽에 여러 장이 있습니다. 중복을 제외한 인원을 입력한 후 엑셀을 다시 작성하세요.</p>'+state.groups.map((g,i)=>'<div class="row ask"><div><b>'+esc(g.label)+'</b><div class="fine">출근 '+(g.arr.join(', ')||'—')+' / 퇴근 '+(g.dep.join(', ')||'—')+' (명)</div></div><input type="number" min="0" max="9999" data-group="'+i+'" placeholder="확정 인원" aria-label="확정 인원" value="'+esc(g.value??'')+'"></div>').join(''):'';
  $('ledger').innerHTML=state.done&&match.length?table(['작업','발신자 / 파일명','결과','분류','사진 삽입','인원 입력','위치와 처리 사유'],match.map(r=>'<tr><td>'+esc(r.p.task)+'번</td><td>'+esc(r.p.sender)+'<small>'+esc(r.p.name||r.p.filename)+'</small></td><td>'+pill(r.result)+'</td><td>'+esc(r.mode)+'</td><td>'+esc(r.step)+'</td><td>'+esc(r.step)+'</td><td>'+esc(r.place)+'<small>'+esc(r.value)+'</small><small class="'+(todo(r)?'warn':'')+'">'+esc(r.note)+'</small></td></tr>').join('')):(state.done?empty('excel','이 조건에 해당하는 작업이 없습니다.'):'');
  if(state.groups.length){$('questions').insertAdjacentHTML('beforeend','<button id="applyCounts" class="outline">확정 인원 반영</button>');$('applyCounts').onclick=()=>run(()=>excelPass())}
@@ -2378,7 +2482,7 @@ function renderExcel(){
  $('build').textContent=state.done?'2차 엑셀 다시 작성':'2차 엑셀 작성';
 }
 $('issues2').onchange=renderExcel;
-for(const id of ['onlyErrors','dates','teams'])$(id).onchange=render;
+for(const id of ['onlyErrors','dates','teams','dayFilter'])$(id).onchange=render;
 $('questions').oninput=e=>{const t=e.target,g=state.groups[+t.dataset.group];if(!g)return;
  if(t.value===''||!t.validity.valid)state.counts.delete(g.key);else state.counts.set(g.key,+t.value);
  g.value=state.counts.get(g.key);state.dirty=true;$('download').disabled=true;$('log').disabled=true;qa('#daily button').forEach(b=>b.disabled=true);$('build').textContent='확정 인원으로 다시 작성';
@@ -2387,9 +2491,9 @@ function csvFile(headers,rows){
  const quote=x=>{let s=String(x??'');if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"'};
  return new Blob(['\ufeff'+[headers,...rows].map(row=>row.map(quote).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
 }
-function logFile(reports=state.reports){return csvFile(['작업번호','원본','변경 파일명','발신자','팀','시트','촬영일','시각','시간대','출퇴근','직종별 인원','결과','분류','사진 삽입','인원 입력','사진 위치','인원 위치','처리 내용','SHA-256'],reports.map(({p,result,mode,step,place,value,note})=>[p.task,p.filename,p.name,p.sender,p.team,p.sheet,p.day,p.clock,p.shift,p.side,p.counts.map(([j,n])=>j+' '+n+'명').join(' / '),result,mode,step,step,place,value,note,p.hash]))}
+function logFile(reports=state.reports){return csvFile(['작업번호','원본','변경 파일명','발신자','팀','시트','촬영일','평일·휴일','구분 근거','시각','시간대','출퇴근','직종별 인원','결과','분류','사진 삽입','인원 입력','사진 위치','인원 위치','처리 내용','SHA-256'],reports.map(({p,result,mode,step,place,value,note})=>[p.task,p.filename,p.name,p.sender,p.team,p.sheet,p.day,p.dayType,calendarInfo(p.day,p.dayOverride).reason,p.clock,p.shift,p.side,p.counts.map(([j,n])=>j+' '+n+'명').join(' / '),result,mode,step,step,place,value,note,p.hash]))}
 function peopleFile(plans=state.plans){
- return csvFile(['작업번호','촬영일','발신자','팀','원본 파일명','사진 속 번호','안전모·모자','바깥 상의','상의 종류','직종','분류 근거','분류 상태'],plans.flatMap(p=>p.people.map((v,i)=>[p.task,p.day,p.sender,p.team,p.filename,i+1,v.head,v.top,v.vest,v.selected,v.rule,p.status])));
+ return csvFile(['작업번호','촬영일','평일·휴일','발신자','팀','원본 파일명','사진 속 번호','안전모·모자','바깥 상의','상의 종류','직종','분류 근거','분류 상태'],plans.flatMap(p=>p.people.map((v,i)=>[p.task,p.day,p.dayType,p.sender,p.team,p.filename,i+1,v.head,v.top,v.vest,v.selected,v.rule,p.status])));
 }
 $('log').onclick=()=>saveFile(logFile(state.secondReports),'2차_작업기록.csv');
 $('firstLog').onclick=()=>saveFile(logFile(),'1차_분류기록.csv');
@@ -2424,12 +2528,14 @@ function openEditor(idx){
  '<div><div class="editGrid"><label>발신자<input id="edSender" list="senderOptions" value="'+esc(row.sender)+'" placeholder="등록한 발신자"></label>'+
  '<label>발신자별 순번<input id="edOrder" type="number" min="1" max="99999999" value="'+row.order+'"></label>'+
  '<label>사진에 찍힌 날짜<input id="edDay" type="date" value="'+esc(row.day)+'"></label><label>사진에 찍힌 시각<input type="time" id="edTime" value="'+esc(row.clock)+'"></label>'+
+ '<div id="edDayType" aria-live="polite"></div>'+
  '<label>시간대'+choose('edShift',shifts,row.override?row.shift:'','기준 자동 적용')+'</label><label>출퇴근'+choose('edSide',sides,row.override?row.side:'','기준 자동 적용')+'</label>'+
  '<label>사진 직종 단서'+choose('edJob',jobs,row.trade,'지정 안 함')+'</label><label>고정 팀<input readonly id="edTeam" value="'+esc(p.team)+'"></label></div>'+
  '<p class="hint">팀 연결은 제1부에서만 변경할 수 있습니다. 사진에 직접 찍힌 날짜와 시각을 확인하고, 필요한 경우 시간대와 출퇴근을 함께 지정하세요.</p></div></div>'+
  '<div class="row" id="peopleTitle"><h3>사람별 판독값</h3><button class="small" id="personAdd">'+ic('plus')+'인원 추가</button></div>'+
  '<div class="scroll"><div class="person head"><div>번호</div><div>안전모·모자</div><div>바깥 상의</div><div>상의 구분</div><div>직종 지정</div><div></div></div><div id="persons"></div></div>';
  picURL=URL.createObjectURL(row.file);$('picture').src=picURL;$('picture').onclick=()=>$('editor').classList.toggle('magnified');
+ $('edDay').oninput=()=>{$('edDayType').innerHTML=calendarPreview($('edDay').value)};$('edDay').oninput();
  $('edSender').oninput=()=>{$('edTeam').value=settings(false).map.get($('edSender').value.trim())?.team||'미등록'};
  $('personAdd').onclick=()=>addPerson();row.people.forEach(addPerson);if(!row.people.length&&!row.broken)addPerson();
  $('skip').textContent=row.skip?'제외 취소':'이 사진 제외';$('accept').disabled=!!row.broken;$('again').hidden=state.demo||row.broken||$('mode').value==='manual';
@@ -2516,7 +2622,7 @@ async function importSecond(kind,files){
   }else{
    state.second=null;state.incoming=[];state.dataWarnings=[];state.sheetMap.clear();
    status2('다시 올린 사진의 파일명과 내용을 대조하고 있습니다.');
-   const res=await reimport(files,[]);
+   const res=await reimport(files,[],specialDays);
    // 사진만 올릴 때도 현재 탭에 같은 사진의 원본 기록이 남아 있다면 변경 내역까지 검증한다.
    const ref=new Map(state.plans.filter(p=>p.name).map(p=>[p.hash,p]));
    for(const p of res.plans)if(p.name&&!p.people.length&&ref.has(p.hash)){
@@ -2544,11 +2650,14 @@ async function excelPass(){
   test([config.width_mm,config.height_mm].every(v=>v===0||v>=1&&v<=400),'사진 크기를 확인해 주세요. 최대 400 mm입니다.');
   const duplicateSheets=group([...state.sheetMap].filter(([,s])=>s),v=>v[1]);
   const sendMap=group(state.incoming.filter(p=>p.classified),p=>p.sender);
+  const byDay=group(state.incoming.filter(p=>p.classified),p=>p.day);
+  const mixed=new Set([...byDay].filter(([,a])=>uniq(a.map(x=>x.dayType)).length>1).map(([d])=>d));
   const input=state.incoming.map(p=>{
    const sheet=state.sheetMap.get(p.team)||'';
    if(!p.classified)return {...p};
    let conflict='';
-   if(!sheet)conflict='팀에 해당하는 시트 미지정';
+   if(mixed.has(p.day))conflict='같은 날짜에 평일과 휴일 구분이 혼재합니다. 1차 기준을 통일하세요.';
+   else if(!sheet)conflict='팀에 해당하는 시트 미지정';
    else if(duplicateSheets.get(sheet)?.length>1)conflict='서로 다른 팀이 한 시트에 연결됨';
    else if(uniq(sendMap.get(p.sender).map(v=>v.team)).length>1)conflict='같은 발신자에 여러 팀이 지정됨';
    return {...p,sheet,hold:conflict};
@@ -2565,7 +2674,8 @@ async function excelPass(){
     const out=await makeOutput(state.book,items,{date:day,width_mm:config.width_mm,height_mm:config.height_mm});
     const byId=group(out.items,i=>i.id),results=chunk.map(p=>makeReport(p,byId.get(p.id),true));
     results.forEach(r=>reports.set(r.p.id,r));
-    if(results.some(r=>r.result==='완료'))state.files.push({name:(state.demo?'예시_':'')+'증빙사진_'+day.replaceAll('-','')+'.xlsx',blob:out.blob,day,results});
+    const dayType=chunk.find(p=>p.classified)?.dayType;
+    if(results.some(r=>r.result==='완료'))state.files.push({dayType,name:(state.demo?'예시_':'')+'증빙사진_'+day.replaceAll('-','')+'.xlsx',blob:out.blob,day,results});
    }catch(e){
     for(const p of chunk)reports.set(p.id,p.classified?makeReport(p,[failed(p,'엑셀 작성 · '+e.message+' · 해당 날짜 파일 미생성')],true):makeReport(p));
    }
