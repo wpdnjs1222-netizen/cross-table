@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src https://api.openai.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XNMfyVlEGxQ870ugZRQZ4mBBlxH+Nci9lEDZoUGPhhU='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -17,13 +17,13 @@ button{font-weight:650;cursor:pointer;justify-content:center;padding:8px 14px;li
 input:focus-visible,button:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #409984;outline-offset:2px}input::placeholder,textarea::placeholder{color:#758580}input,select,textarea{max-width:100%}label{font-size:.89rem;font-weight:650}label input:not([type=checkbox]),label select{display:block;margin-top:5px;font-weight:400;width:100%}.check{gap:6px;font-size:.89rem;font-weight:500;cursor:pointer}input[type=checkbox]{accent-color:var(--accent);width:17px;height:17px;margin:0;min-height:0;flex-shrink:0}
 select{appearance:none;padding-right:31px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='10'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%23466259' stroke-width='1.6'/%3E%3C/svg%3E") right 10px center no-repeat;cursor:pointer}
 .hint,.fine,small,footer,.drop p{color:var(--muted);font-size:.88rem;letter-spacing:-.01em}.hint{margin:6px 0 12px}.bottom{margin-bottom:0}.scroll{overflow:auto;max-height:520px;scrollbar-width:thin}.maps{max-height:300px}table{font-size:.9rem;border-collapse:separate;border-spacing:0;width:100%;text-align:left;line-height:1.5;letter-spacing:-.015em}td,th{padding:10px 11px;border-bottom:1px solid #e2eae5;vertical-align:middle}th{background:#eef4f0;color:#354e47;font-weight:650;font-size:.875rem;position:sticky;top:0;z-index:1;white-space:nowrap}th:first-child{border-top-left-radius:6px}th:last-child{border-top-right-radius:6px}tbody tr:hover{background:#fafcfb}.maps table{table-layout:fixed;min-width:840px}.maps td{padding:8px 5px 9px}.maps td:first-child{padding-left:0}.maps input,.maps select{width:100%}.maps th:last-child{width:60px;text-align:center}.maps th:nth-child(3){width:23%}.maps th:nth-child(2){width:16%}.maps button{margin:auto;color:var(--muted)}.dot{display:inline-block;height:9px;width:9px;border-radius:100%;margin-right:6px}.blue{background:#3674c4}.red{background:#d54c42}
-.rules{margin-bottom:17px}details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;font-weight:650;font-size:.95rem;letter-spacing:-.02em;padding:14px 4px}summary::-webkit-details-marker{display:none}summary:after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 6px 3px auto;flex:none}details[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}.tag{background:#eef4f0;color:#406157;font-size:.8rem;border-radius:5px;font-weight:550;padding:2px 7px;margin-left:3px;white-space:nowrap}.detailsBody{padding:0 4px 16px}.timeTable input{width:132px}.timeTable td{white-space:nowrap}.timeTable td:first-child{font-weight:650}.compact td{padding:7px 10px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.aiRow{display:grid;grid-template-columns:auto minmax(160px,.72fr) minmax(230px,1.6fr) minmax(140px,.76fr);align-items:center;gap:10px}.aiRow h3{padding-right:10px}#keyBlock{position:relative}#keyBlock input,#modelBlock input{width:100%}#keyBlock input{padding-right:65px}#keyBlock button{position:absolute;right:1px;top:1px;min-height:37px;font-size:.85rem} .aiFoot{display:flex;gap:10px 24px;flex-wrap:wrap;margin-top:12px}.aiFoot label{font-size:.88rem}
+.rules{margin-bottom:17px}details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;font-weight:650;font-size:.95rem;letter-spacing:-.02em;padding:14px 4px}summary::-webkit-details-marker{display:none}summary:after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 6px 3px auto;flex:none}details[open]>summary:after{transform:rotate(225deg);margin-bottom:-4px}.tag{background:#eef4f0;color:#406157;font-size:.8rem;border-radius:5px;font-weight:550;padding:2px 7px;margin-left:3px;white-space:nowrap}.detailsBody{padding:0 4px 16px}.timeTable input{width:132px}.timeTable td{white-space:nowrap}.timeTable td:first-child{font-weight:650}.compact td{padding:7px 10px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px} 
 .uploads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.drop{border:1.5px dashed #b0c6bb;border-radius:10px;background:#f9fbfa;padding:19px 10px 16px;display:flex;flex-direction:column;align-items:center;text-align:center}.drop.over,.drop.ready{background:#edf8f2;border-color:var(--accent)}.drop>svg{width:28px;height:28px;color:var(--accent);stroke-width:1.6;margin-bottom:7px}.drop .flex{justify-content:center;margin-top:auto}.drop p{margin:4px 0 13px}.drop button{min-height:35px;padding:6px 11px;font-size:.875rem}.uploads+.hint,.runbar{margin-top:15px}.runbar{border-top:1px solid var(--line);padding-top:15px}#analyze{min-height:44px;min-width:190px;font-size:1rem}#pasteWrap{margin-top:12px}textarea{width:100%;min-height:128px}.fileList{max-height:245px;overflow:auto}.fileList>div{border-top:1px solid #e7ece8;padding:4px 8px;font-size:.9rem}
 #progress{width:100%;height:10px;accent-color:var(--accent)}#progressBox{margin-top:10px}#status:not(:empty),.notice{background:var(--pale);color:var(--hover);padding:11px 14px;border-radius:7px;font-size:.92rem;font-weight:600;margin-top:12px}#status.error,.error:not(:empty){color:var(--danger);background:#fff2ec;padding:10px;border-radius:6px;margin-top:8px;font-size:.92rem}#demoNote{margin:0 0 18px;background:#fff4da;color:var(--warn)}.warn{color:#894705}.ok{color:var(--accent)}.dim{color:var(--muted)}.bad{color:var(--danger)}.pill{font-size:.84rem;font-weight:650;display:inline-block;border-radius:5px;padding:3px 7px;white-space:nowrap;background:#edf1ef}.pill.ok{background:var(--pale)}.pill.warn{background:#fff2d8}.pill.bad{background:#ffede7}
 .empty{padding:21px 8px;text-align:center;color:var(--muted);font-size:.94rem}.empty svg{display:block;width:26px;height:26px;margin:0 auto 10px;color:#748d81}#resultMeta{font-size:.93rem;font-weight:650;gap:14px}#preview:not(:empty) table,#ledger table{min-width:835px;margin-top:14px}#ledger td:first-child,#preview td:first-child{font-variant-numeric:tabular-nums}#preview td:nth-child(3){width:38%;overflow-wrap:anywhere;word-break:break-all}#preview small,#ledger small{display:block;margin-top:4px}.fileName{font-weight:600;color:#184f44}.counts{display:grid;grid-template-columns:repeat(5,1fr);background:#f3f7f4;border-radius:9px;padding:15px 0}.counts div{text-align:center;border-left:1px solid var(--line);font-size:.88rem}.counts div:first-child{border:none}.counts b{display:block;font-size:1.5rem;line-height:1.3;font-variant-numeric:tabular-nums}#questions:not(:empty){border:1px solid #e1c699;border-radius:8px;padding:15px;margin-top:15px;background:#fffaf1}.ask{padding-top:12px;font-size:.9rem}.ask input{width:120px}.lastrow{margin-top:15px}.lastrow p{max-width:800px}.daily{border-bottom:1px solid var(--line);padding:12px 0}.daily b{font-size:.95rem}.detailsBody table{min-width:340px}footer{border-top:1px solid var(--line);padding:15px 0}.review{border-left:3px solid #dda24a;padding:8px 12px;background:#fff8e9;margin:12px 0;font-size:.92rem}.noticeList{max-height:188px;overflow:auto;padding-left:22px;font-size:.9rem}
 dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{background:#132e2e66}dialog .image{display:block;object-fit:contain;background:#edf1ee;max-height:55vh;border-radius:5px;width:100%;cursor:zoom-in}.magnified img.image{max-height:none;cursor:zoom-out}.magnified .cols{grid-template-columns:1fr}.editGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.editGrid input,.editGrid select{width:100%}.dialogActions,#peopleTitle{margin-top:16px}.person{display:grid;grid-template-columns:27px 1fr 1fr 1fr 1.3fr 37px;gap:6px;align-items:center;margin-top:8px}.person small{text-align:center}.person select{width:100%}.person button{padding:7px}.person.head{font-size:.86rem;font-weight:bold}.person.head,.person{min-width:615px}#toast{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:10;width:max-content;max-width:92vw;background:#153b34;color:white;padding:11px 18px;border-radius:8px;box-shadow:0 2px 12px #1b302c29;font-size:.93rem}
-@media(max-width:850px){.aiRow{grid-template-columns:auto 1fr}.aiRow #keyBlock{grid-column:1/3}.aiRow #modelBlock{grid-column:1/3}.cols{grid-template-columns:1fr}.uploads{gap:9px}.lastrow p{max-width:100%}.drop{padding-inline:8px}.drop .flex{gap:5px}.drop button{padding:6px 8px}}
-@media(max-width:680px){main{padding:16px 12px}.panel,dialog{padding:15px}.sectionHead{gap:8px}.uploads{grid-template-columns:1fr}.drop{display:grid;grid-template-columns:34px 1fr;justify-items:start;padding:14px;column-gap:6px;text-align:left}.drop>svg{margin:0;grid-row:1/3}.drop p{margin:0}.drop .flex{grid-column:2;margin-top:10px;justify-content:start}header{padding:18px 0}button{font-size:.86rem;padding-inline:10px}.runbar button,.runbar>div{width:100%}.counts b{font-size:1.2rem}.counts div{font-size:.78rem}.timeTable input{width:114px}.detailsBody{padding-inline:0}.aiRow{gap:8px}.aiRow h3{padding:0;font-size:.98rem}summary{padding-inline:0}.flex{gap:6px}.editGrid{gap:8px}.check{font-size:.86rem}.sectionHead .flex{max-width:100%}h2{font-size:1.22rem}.tag{font-size:.76rem}.row>div{min-width:0}}
+@media(max-width:850px){.cols{grid-template-columns:1fr}.uploads{gap:9px}.lastrow p{max-width:100%}.drop{padding-inline:8px}.drop .flex{gap:5px}.drop button{padding:6px 8px}}
+@media(max-width:680px){main{padding:16px 12px}.panel,dialog{padding:15px}.sectionHead{gap:8px}.uploads{grid-template-columns:1fr}.drop{display:grid;grid-template-columns:34px 1fr;justify-items:start;padding:14px;column-gap:6px;text-align:left}.drop>svg{margin:0;grid-row:1/3}.drop p{margin:0}.drop .flex{grid-column:2;margin-top:10px;justify-content:start}header{padding:18px 0}button{font-size:.86rem;padding-inline:10px}.runbar button,.runbar>div{width:100%}.counts b{font-size:1.2rem}.counts div{font-size:.78rem}.timeTable input{width:114px}.detailsBody{padding-inline:0}summary{padding-inline:0}.flex{gap:6px}.editGrid{gap:8px}.check{font-size:.86rem}.sectionHead .flex{max-width:100%}h2{font-size:1.22rem}.tag{font-size:.76rem}.row>div{min-width:0}}
 
 .phase span{color:var(--accent);padding:1px 7px;border-radius:5px;font-size:.89rem;background:var(--pale)}
 #run .phase,.stageIntro{margin-bottom:14px}
@@ -106,6 +106,47 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 @media(max-width:760px){.prepGrid{grid-template-columns:1fr}.prepLeaf{padding-left:12px;font-size:.8rem}.prepExample{padding:12px}.prepLeaf svg{display:none}}
 
 .prepOutput{border-top:1px solid #ccddd5;margin:10px 0 4px;padding-top:10px;font-size:.9rem}.prepOutput div{margin-top:4px;overflow-wrap:anywhere}.prepOutput strong,.firstNames strong{color:var(--accent);font-weight:750}.firstNames td:nth-child(2){color:#536863;max-width:350px}.firstNames td:last-child{min-width:280px}.firstNames td{overflow-wrap:anywhere}.firstNames td:nth-child(2){min-width:145px}.teamFirst input{max-width:150px;min-width:110px;padding:6px 8px}.teamFirst table{min-width:660px}.previewHeading{margin-top:20px}#firstBody .firstNames{max-height:410px}#firstBody .previewHeading .fine{margin:0}.firstNames td:first-child{width:55px}.firstNames tr:hover td{background:#f3faf7}
+
+#photoAI{scroll-margin-top:22px}
+#photoAI h3{margin:0 0 6px}
+#photoAI .keyline{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:end}
+#photoAI .keyline.external{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+#photoAI .keyTitle{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-bottom:5px;min-height:22px}
+#photoAI .keyInner,#photoAI .tipHost,#apiTools{position:relative}
+#photoAI .keyInner input,#photoAI select{width:100%;height:41px}
+#photoAI .keyInner input{padding-right:66px}
+#photoAI input:disabled{background:#f5f7f6}
+#clearKey{position:absolute;right:2px;top:2px;min-height:37px;font-size:.84rem;padding:4px 10px}
+#how{color:var(--accent);padding:0;min-height:0;font-size:.84rem;background:none;border:0;gap:3px;text-underline-offset:3px;text-decoration:underline}
+#how svg{width:14px;height:14px;stroke-width:1.4}
+#keyTip{position:absolute;width:min(340px,calc(100vw - 64px));top:calc(100% + 9px);right:-3px;z-index:15;background:#143e38;color:white;border-radius:10px;box-shadow:0 10px 28px #101f2130;padding:14px 16px;font-size:.88rem;font-weight:440;line-height:1.65;overflow-wrap:anywhere}
+#keyTip strong{display:block;margin-bottom:6px}
+#tipNote{margin-top:6px;color:#dbf2e9}
+#keyTip:before{position:absolute;content:"";left:0;top:-10px;width:100%;height:11px}
+#keyTip:after{content:"";position:absolute;right:24px;top:-5px;width:10px;height:10px;background:inherit;transform:rotate(45deg)}
+#keyTip.above{bottom:calc(100% + 9px);top:auto}
+#keyTip.above:before{bottom:-10px;top:auto}
+#keyTip.above:after{bottom:-5px;top:auto}
+#apiTools{margin-top:8px;font-size:.86rem}
+#apiTools a,#aiLink{color:var(--accent);font-weight:600;text-underline-offset:3px}
+#issueKey{position:absolute;right:0;top:0;padding:3px 0}
+#advanced{border:0}
+#advanced summary{width:max-content;font-size:.87rem;padding:3px 1px;color:var(--accent);gap:10px}
+#advanced summary:after{border-color:currentColor}
+#advanced label{margin-top:10px;display:block}
+#advanced .fine{margin-top:5px;font-size:.84rem}
+#advanced[open]{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.aiFoot{display:flex;align-items:center;gap:9px 18px;flex-wrap:wrap;margin-top:12px}
+.aiFoot label{font-size:.88rem}
+#aiLink{display:inline-block;margin:2px 0 0;font-size:.88rem}
+#privacy{margin-top:8px;font-size:.85rem}
+#consentLabel{min-width:0}
+@media(max-width:760px){
+ #photoAI .keyline.external{grid-template-columns:minmax(0,1fr);gap:12px}
+ #photoAI input:not([type=checkbox]),#mode{font-size:16px}
+ #photoAI .check{align-items:flex-start}
+ #photoAI .check input{margin-top:3px}
+}
 </style>
 </head>
 <body>
@@ -184,20 +225,49 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="flex"><label>최대 가로 (mm)<input id="width" type="number" min="1" max="400" placeholder="자동"></label><label>최대 세로 (mm)<input id="height" type="number" min="1" max="400" placeholder="자동"></label></div>
 <p class="hint">원본 비율을 유지하며 엑셀의 사진 칸 안에 맞춥니다.</p></div></div>
 </div></details></div>
-<div class="aiRow">
-<div><h3><svg><use href="#key-ic"/></svg>사진 판독</h3></div>
-<select id="mode" aria-label="판독 방식"><option value="ai">OpenAI 자동 판독</option><option value="manual">직접 입력</option></select>
-<div id="keyBlock"><input type="password" id="apiKey" placeholder="OpenAI API 키 입력 · 저장 안 함" aria-label="OpenAI API 키" autocomplete="off" spellcheck="false"><button id="clearKey" class="plain">지우기</button></div>
-<div id="modelBlock"><input id="model" aria-label="모델 이름" value="gpt-5.4-mini" spellcheck="false"></div>
+<div id="photoAI" role="group" aria-labelledby="aiTitle">
+  <h3 id="aiTitle"><svg><use href="#key-ic"/></svg>사진 판독 <span class="tag">2차 사진만</span></h3>
+  <p class="hint">AI는 사진 속 날짜·시각, 인원과 복장 색상만 읽습니다. 카톡 대조, 출퇴근·직종 분류와 엑셀 작성은 브라우저에서 처리합니다.</p>
+  <div class="keyline" id="selectRow">
+      <label>AI 종류<select id="mode" autocomplete="off">
+        <option value="manual" selected>직접 입력 (키 불필요)</option>
+        <option value="openai">OpenAI · ChatGPT</option>
+        <option value="gemini">Google · Gemini</option>
+        <option value="anthropic">Anthropic · Claude</option>
+        <option value="xai">xAI · Grok</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="custom">기타 · OpenAI 호환 API</option>
+      </select></label>
+      <div id="apiBox" hidden>
+        <div class="keyTitle"><label for="apiKey">API 키 입력</label>
+          <div class="tipHost" id="tipHost">
+            <button class="help" type="button" id="how" aria-expanded="false" aria-controls="keyTip" aria-describedby="keyTip">확인방법<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M6 6a2 2 0 1 1 3.2 1.6C8 8.3 8 8.5 8 9.7m0 1.4v1"/></svg></button>
+            <div id="keyTip" class="tip" role="tooltip" hidden><strong id="tipTitle"></strong><p id="tipPath"></p><p id="tipNote"></p></div>
+          </div>
+        </div>
+        <div class="keyInner"><input type="password" id="apiKey" maxlength="1024" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="개인 키 입력 · 저장 안 함"><button id="clearKey" class="plain" type="button" aria-label="입력한 API 키 지우기" title="입력한 키 지우기" hidden>지우기</button></div>
+      </div>
+    </div>
+    <div class="apiTools" id="apiTools" hidden>
+      <a target="_blank" rel="noopener noreferrer" id="issueKey">API 키 관리 ↗</a>
+      <details id="advanced"><summary>고급 설정</summary>
+        <div id="customURL" hidden><label>요청 주소 (HTTPS)<input type="url" id="endpoint" maxlength="1024" placeholder="https://example.com/v1/chat/completions" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <p class="fine">이미지 입력과 브라우저 직접 요청을 지원하는 Chat Completions 주소만 사용하세요. 사진과 키를 보낼 주소가 발급처와 일치하는지 확인하세요.</p></div>
+        <label>모델 ID<input id="model" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="199"></label>
+        <p class="fine" id="modelHint"></p>
+      </details>
+    </div>
+  <div id="aiFoot" class="aiFoot" hidden>
+    <label class="check"><input type="checkbox" id="consent" autocomplete="off"><span id="consentLabel"></span></label>
+    <label class="check"><input type="checkbox" id="double" checked aria-describedby="callCount">2회 판독 후 대조</label><span id="callCount" class="fine" aria-live="polite"></span>
+  </div>
+  <p class="hint bottom" id="privacy" aria-live="polite"></p>
 </div>
-<div class="aiFoot" id="aiFoot"><label class="check"><input type="checkbox" id="consent">승인된 사진을 OpenAI에 전송하고 사용료가 발생하는 데 동의합니다.</label>
-<label class="check"><input type="checkbox" id="double" checked>2회 판독 후 대조</label></div>
-<p class="hint bottom" id="privacy">대화와 엑셀은 브라우저에서 처리합니다. 설정은 JSON 파일로 저장하며 API 키와 사진은 포함하지 않습니다.</p>
 </div></section>
 <section id="prepare">
 <div class="row sectionHead"><h2><span>제2부</span>1차 작업 <small>폴더에서 사진명 만들기</small></h2><button id="eraseFirst" class="plain" disabled>1차 자료 비우기</button></div>
 <div class="panel manualGuide">
-<div class="row"><h3><svg><use href="#folder-ic"/></svg>발신자와 촬영일만 폴더명에 적어 주세요.</h3><button class="small" id="firstExample"><svg><use href="#download-ic"/></svg>예시 폴더 ZIP 저장</button></div>
+<div class="row"><h3><svg><use href="#folder-ic"/></svg>발신자와 촬영일만 폴더명에 적어 주세요.<span class="tag">브라우저 처리</span></h3><button class="small" id="firstExample"><svg><use href="#download-ic"/></svg>예시 폴더 ZIP 저장</button></div>
 <div class="manualSteps">
 <div><b>1</b><span><strong>발신자별로 사진 모으기</strong><small>카톡 표시 이름과 직책을 그대로 씁니다.</small></span></div>
 <div><b>2</b><span><strong>촬영일별로 폴더 나누기</strong><small>사진에 찍힌 날짜를 씁니다. 출퇴근은 섞여도 됩니다.</small></span></div>
@@ -213,7 +283,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="drop" id="rawArea"><svg><use href="#folder-ic"/></svg><h3>카톡 원본 사진</h3><p>이곳에 ZIP을 놓거나 폴더를 선택하세요.<br>선택하면 변경될 사진명이 아래에 표시됩니다.</p>
 <div class="flex"><button class="primary" data-pick="rawZip">원본 ZIP 선택</button><button data-pick="rawFolder">폴더 선택</button></div></div></div>
 <input id="rawZip" type="file" accept=".zip" multiple hidden><input id="rawFolder" type="file" webkitdirectory multiple hidden>
-<p class="hint">내 컴퓨터의 원본은 그대로 둡니다. 저장하는 ZIP 속 사진명 앞에 <b>촬영일_발신자_팀명</b>을 붙입니다. 제1부에 등록한 고정 팀이 우선이며, 미등록이면 발신자 이름 앞의 팀 표시를 읽습니다.</p>
+<p class="hint">1차는 API 키 없이 실행되며 내 컴퓨터의 원본은 그대로 둡니다. 저장하는 ZIP 속 사진명 앞에 <b>촬영일_발신자_팀명</b>을 붙입니다. 제1부에 등록한 고정 팀이 우선이며, 미등록이면 발신자 이름 앞의 팀 표시를 읽습니다.</p>
 <div class="row runbar"><h3>1차 결과 <small>원본명과 변경 사진명</small></h3><button class="outline" id="saveFirst" disabled><svg><use href="#download-ic"/></svg>1차 정리 ZIP 저장</button></div>
 <div id="firstStatus" class="notice" role="status" hidden></div><div id="firstResults" hidden><div id="firstBody"></div><p class="fine">2차에서는 저장한 ZIP 또는 그 안의 이름이 바뀐 사진을 카톡 대화와 함께 다시 선택하세요. 새 폴더나 ZIP을 선택하면 1차 목록만 교체됩니다.</p></div>
 </div></section>
@@ -231,7 +301,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div id="pasteWrap" hidden><textarea id="chatTextArea" placeholder="카톡 대화 내보내기 내용을 붙여넣으세요." aria-label="카톡 대화 내용"></textarea><button id="addText">대화 추가</button></div>
 <div id="firstImportWarnings" class="error" hidden></div><details id="fileDetails" hidden><summary>선택한 자료 관리</summary><div id="fileList" class="fileList"></div></details>
 <p class="hint">1차 폴더의 촬영일과 사진에 찍힌 날짜를 대조합니다. 예전 방식으로 촬영일_발신자_팀명을 붙인 사진도 사용할 수 있습니다. 출퇴근 근거가 겹치거나 부족한 경우 제4부에 검토 사유가 표시됩니다.</p>
-<div class="row runbar"><p class="fine">원본은 유지하고, 이름을 바꾼 사진은 제4부에서 ZIP으로 저장합니다.</p>
+<div class="row runbar"><div><a href="#photoAI" id="aiLink">사진 판독 설정</a><p class="fine">이름을 바꾼 사진은 제4부에서 ZIP으로 저장합니다.</p></div>
 <div class="flex"><button id="stop" hidden>현재 사진 후 중지</button><button id="analyze" class="primary"><svg><use href="#play-ic"/></svg>2차 분류 시작</button></div></div>
 <div id="progressBox" hidden><progress id="progress" max="100" value="0"></progress></div>
 <div id="status" role="status" aria-live="polite"></div><div id="notices"></div>
@@ -243,7 +313,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 </div></section>
 <section id="output"><div class="row sectionHead"><h2><span>제5부</span>3차 작업</h2><div class="flex"><button id="reset2" class="plain">3차 자료 비우기</button></div></div>
 <div class="panel">
-<div class="row stageIntro"><h3 class="phase">사진대지 삽입과 인원 입력</h3><button hidden id="loadSample" class="outline">예시 양식과 ZIP으로 3차 준비</button></div>
+<div class="row stageIntro"><h3 class="phase">사진대지 삽입과 인원 입력<span class="tag">브라우저 처리</span></h3><button hidden id="loadSample" class="outline">예시 양식과 ZIP으로 3차 준비</button></div>
 <div class="uploads">
 <div class="drop" data-input="book"><svg><use href="#excel-ic"/></svg><h3>엑셀 양식</h3><p id="bookText">돌관비 평일 REV1 원본 XLSX</p><div class="flex"><button data-pick="book">양식 선택</button></div></div>
 <div class="drop" data-input="second"><svg><use href="#photo-ic"/></svg><h3>이름을 바꾼 사진</h3><p id="secondInfo">2차 사진 ZIP 또는 변경 사진 여러 장</p><div class="flex"><button data-pick="second">ZIP 또는 사진 선택</button><button data-pick="secondFolder">폴더 선택</button></div></div>
@@ -253,7 +323,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="notice"><b>야간 자동 입력</b>　야간이 확정되면 해당 팀 시트의 철야 아래에 야간 사진 칸과 인원 칸을 만듭니다. 기존 74~89행에 자료가 있으면 보존합니다. 야간 합계는 ‘증빙 인원’ 시트에서 확인하세요. 갑지 수식은 유지됩니다.</div>
 <div id="secondMessages" role="status"></div>
 <div id="linkArea"></div>
-<div class="row runbar"><p class="fine">3차는 AI 판독 없이 파일명과 분류기록으로 처리합니다.</p><button class="primary" id="build" disabled><svg><use href="#play-ic"/></svg>3차 엑셀 작성</button></div>
+<div class="row runbar"><p class="fine">3차는 API 키 없이 파일명과 분류기록으로 엑셀을 작성합니다.</p><button class="primary" id="build" disabled><svg><use href="#play-ic"/></svg>3차 엑셀 작성</button></div>
 <div id="excelStatus" role="status"></div>
 </div></section>
 <section id="outputResult"><div class="row sectionHead"><h2><span>제6부</span>3차 결과 <small>엑셀 작성</small></h2><div class="flex"><label class="check"><input type="checkbox" id="issues2">검토·오류만</label><button id="log" disabled>작업기록 CSV</button><button id="download" class="outline" disabled><svg><use href="#download-ic"/></svg>결과 일괄 다운로드</button></div></div>
@@ -1533,14 +1603,47 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
   };
   const fields = schema.properties.people.items.properties;
   const colors = Object.freeze(fields.head.enum);
+  const defaults = Object.freeze({
+    openai:'gpt-5.4-mini', gemini:'gemini-3.5-flash-lite', anthropic:'claude-haiku-5-5',
+    xai:'grok-4.7', openrouter:'openai/gpt-5.4-mini', custom:''
+  });
   const statusMessages = {
-    400: '모델의 이미지 입력 지원 여부와 요청 형식을 확인해 주세요.',
-    401: 'OpenAI API 키 인증에 실패했습니다. 키를 확인해 주세요.',
-    403: 'OpenAI 프로젝트의 모델 접근 권한을 확인해 주세요.',
-    404: '사용 가능한 OpenAI 모델명을 확인해 주세요.',
-    413: '사진 크기가 API 요청 한도를 넘었습니다.',
-    429: 'OpenAI 이용 한도, 결제 상태 또는 요청 빈도를 확인해 주세요.'
+    400:'API 키, 모델 ID와 이미지 입력 지원 여부를 확인해 주세요.',
+    401:'API 키 인증에 실패했습니다. 선택한 서비스에서 발급한 키인지 확인해 주세요.',
+    402:'API 결제 설정과 잔액을 확인해 주세요.',
+    403:'API 키 사용 제한과 모델 접근 권한을 확인해 주세요.',
+    404:'사용 가능한 모델 ID와 요청 주소를 확인해 주세요.',
+    413:'사진 크기가 API 요청 한도를 넘었습니다.',
+    422:'이 모델의 이미지 입력과 JSON 출력 지원 여부를 확인해 주세요.',
+    429:'API 이용 한도, 결제 상태 또는 요청 빈도를 확인해 주세요.'
   };
+  function customURL(endpoint) {
+    const err = new Error('인증 정보나 쿼리가 없는 HTTPS 요청 주소를 입력해 주세요.');
+    if(typeof endpoint !== 'string' || endpoint.length>1024 ||
+      !/^https:\/\/[^/@?#\s\\]+\/[^?#\s\\]+$/i.test(endpoint)) throw err;
+    let url;
+    try { url = new URL(endpoint); } catch { throw err; }
+    if(url.protocol!=='https:'||!url.hostname||url.username||url.password||url.search||url.hash||url.pathname==='/') throw err;
+    return url.href;
+  }
+  function configure(provider, key, model, endpoint) {
+    if (!Object.hasOwn(defaults,provider)) throw new Error('판독할 AI 종류를 선택해 주세요.');
+    key=typeof key==='string'?key.trim():'';
+    model=(typeof model==='string'?model.trim():'')||defaults[provider];
+    if (!/^[!-~]{1,1024}$/.test(key)) throw new Error('선택한 AI의 API 키를 입력해 주세요.');
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._:/+@-]{0,198}$/.test(model)||model.includes('..')||
+      /^(?:sk-|AIza|xai-)/i.test(model)||model===key||provider==='gemini'&&!/^gemini-[a-zA-Z0-9._-]+$/.test(model))
+      throw new Error('고급 설정에서 이미지 입력을 지원하는 모델 ID를 확인해 주세요.');
+    const addresses={
+      openai:'https://api.openai.com/v1/responses',xai:'https://api.x.ai/v1/responses',
+      gemini:'https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',
+      anthropic:'https://api.anthropic.com/v1/messages',
+      openrouter:'https://openrouter.ai/api/v1/chat/completions'
+    };
+    const url=provider==='custom'?customURL(endpoint):addresses[provider];
+    if(key.length>=8&&(url.includes(key)||model.includes(key))) throw new Error('API 키는 키 입력란에만 입력해 주세요.');
+    return {provider,model,url};
+  }
 
   async function jpeg(file, max = 1800, enlarge = false) {
     let image, url, canvas;
@@ -1591,32 +1694,62 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     return 'data:image/jpeg;base64,' + chunks.join('');
   }
 
-  async function request(key, payload) {
+  function packet(config, key, image, instruction) {
+    const {model,provider}=config;
+    const headers={'Content-Type':'application/json'};
+    const text=instruction+JSON.stringify(schema);
+    let body;
+    if(provider==='gemini'){
+      headers['x-goog-api-key']=key;
+      body={contents:[{role:'user',parts:[{text},{inlineData:{mimeType:'image/jpeg',data:image.split(',')[1]}}]}],
+        generationConfig:{responseMimeType:'application/json',responseJsonSchema:schema,maxOutputTokens:8192}};
+    }else if(provider==='anthropic'){
+      headers['x-api-key']=key;
+      headers['anthropic-version']='2026-10-21';
+      headers['anthropic-dangerous-direct-browser-access']='true';
+      body={model,max_tokens:8192,messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:image.split(',')[1]}},
+        {type:'text',text}]}],output_config:{format:{type:'json_schema',schema}}};
+    }else{
+      headers.Authorization='Bearer '+key;
+      if(provider==='openai'||provider==='xai'){
+        const format={type:'json_schema',name:'photo_review',schema};
+        if(provider==='openai')format.strict=true;
+        body={model,store:false,max_output_tokens:8192,
+          input:[{role:'user',content:[{type:'input_text',text},{type:'input_image',image_url:image,detail:'high'}]}],
+          text:{format}};
+      }else{
+        body={model,messages:[{role:'user',content:[
+          {type:'text',text:text+'\n위 JSON Schema에 맞는 JSON 객체 하나만 작성하세요. 설명과 코드 블록은 생략하세요.'},
+          {type:'image_url',image_url:{url:image}}]}]};
+      }
+    }
+    return {headers,body};
+  }
+
+  async function request(config, key, image, instruction) {
+    const {headers,body}=packet(config,key,image,instruction);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180000);
     let response, raw;
     try {
-      response = await fetch('https://api.openai.com/v1/responses', {
-        method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
-        referrerPolicy: 'no-referrer', signal: controller.signal,
-        headers: {Authorization: 'Bearer ' + key, 'Content-Type': 'application/json'},
-        body: JSON.stringify(payload)
+      response = await fetch(config.url, {
+        method:'POST', credentials:'omit', redirect:'error', cache:'no-store',
+        referrerPolicy:config.provider==='gemini'?'strict-origin':'no-referrer',signal:controller.signal,
+        headers,body:JSON.stringify(body)
       });
-      if (response.status === 200) raw = await response.arrayBuffer();
+      if (response.status===200) raw=await response.arrayBuffer();
     } catch {
-      throw new Error(controller.signal.aborted ? 'OpenAI API 응답 시간이 초과됐습니다.' :
-        'OpenAI API에 연결하지 못했습니다. 인터넷 연결과 브라우저·사내망의 api.openai.com 차단 여부를 확인해 주세요.');
+      throw new Error(controller.signal.aborted?'AI 응답 시간이 초과됐습니다.':
+        'AI에 연결하지 못했습니다. 인터넷 연결, 요청 주소와 브라우저 직접 호출 지원 여부를 확인해 주세요.');
     } finally {
       clearTimeout(timeout);
     }
-    // API 오류 본문에는 키 일부가 포함될 수 있어 사용하지 않습니다.
-    if (response.status !== 200) {
-      const message = statusMessages[response.status] || 'OpenAI API 요청을 처리할 수 없습니다.';
-      throw new Error(message + ' (HTTP ' + response.status + ')');
-    }
-    if (raw.byteLength > 4 * 1024 * 1024) throw new Error('OpenAI API 응답이 제한 크기를 넘었습니다.');
-    try { return JSON.parse(new TextDecoder().decode(raw)); }
-    catch { throw new Error('OpenAI API 응답 형식이 올바르지 않습니다.'); }
+    // 서비스가 보낸 오류 원문에는 키 일부가 있을 수 있으므로 노출하지 않는다.
+    if(response.status!==200)throw new Error((statusMessages[response.status]||'AI 요청에 실패했습니다.')+' (HTTP '+response.status+')');
+    if(raw.byteLength>4*1024*1024) throw new Error('AI 응답이 제한 크기를 넘었습니다.');
+    try {return JSON.parse(new TextDecoder().decode(raw));}
+    catch {throw new Error('AI 응답 형식이 올바르지 않습니다.');}
   }
 
   function exactKeys(obj, keys) {
@@ -1624,31 +1757,50 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
       Object.keys(obj).length === keys.length && keys.every(k => Object.prototype.hasOwnProperty.call(obj, k));
   }
 
-  function extract(response) {
-    if (response?.status !== 'completed' || response.error || !Array.isArray(response.output)) {
-      throw new Error('OpenAI 이미지 판독이 완료되지 않았습니다.');
-    }
-    const texts = [];
-    for (const item of response.output) {
-      if (item?.type !== 'message') continue;
-      if ((item.status !== undefined && item.status !== 'completed') || !Array.isArray(item.content)) {
-        throw new Error('OpenAI 판독 결과가 완전하지 않습니다.');
+  function extract(response,provider) {
+    const invalid=new Error('AI 사진 판독이 완료되지 않았습니다. 원본을 확인해 주세요.');
+    if(!response||response.error)throw invalid;
+    const joined=parts=>{
+      if(!Array.isArray(parts))throw invalid;
+      return parts.filter(x=>x?.type==='text'&&!x.thought&&typeof x.text==='string').map(x=>x.text).join('');
+    };
+    let raw;
+    if(provider==='gemini'){
+      const c=response.candidates?.[0];
+      if(!c||response.promptFeedback?.blockReason||c.finishReason&&c.finishReason!=='STOP'||!Array.isArray(c.content?.parts))throw invalid;
+      raw=c.content.parts.filter(x=>!x?.thought&&typeof x?.text==='string').map(x=>x.text).join('');
+    }else if(provider==='anthropic'){
+      if(response.stop_reason&&response.stop_reason!=='end_turn')throw invalid;
+      raw=joined(response.content);
+    }else if(provider==='openai'||provider==='xai'){
+      if((provider==='openai'||response.status!==undefined)&&response.status!=='completed'||response.incomplete_details||!Array.isArray(response.output))throw invalid;
+      const texts=[];
+      for(const item of response.output){
+        if(item?.type!=='message')continue;
+        if(item.status&&item.status!=='completed'||!Array.isArray(item.content))throw invalid;
+        for(const block of item.content){
+          if(block?.type==='refusal')throw invalid;
+          if(block?.type==='output_text')texts.push(block.text);
+        }
       }
-      for (const block of item.content) {
-        if (block?.type === 'refusal') throw new Error('OpenAI에서 해당 사진 판독을 거절했습니다. 직접 확인해 주세요.');
-        if (block?.type === 'output_text') texts.push(block.text);
-      }
+      if(texts.length!==1)throw invalid;
+      raw=texts[0];
+    }else{
+      const c=response.choices?.[0];
+      if(!c?.message||c.message.refusal||c.finish_reason&&c.finish_reason!=='stop')throw invalid;
+      raw=Array.isArray(c.message.content)?joined(c.message.content):c.message.content;
     }
-    if (texts.length !== 1 || typeof texts[0] !== 'string') throw new Error('판독 결과가 한 건인지 확인할 수 없습니다.');
+    if(typeof raw!=='string'||!raw.trim())throw invalid;
+    const fenced=raw.trim().match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
     let result;
-    try { result = JSON.parse(texts[0]); }
-    catch { throw new Error('OpenAI 판독 결과의 JSON 형식이 올바르지 않습니다.'); }
+    try {result=JSON.parse(fenced?fenced[1]:raw);}
+    catch {throw new Error('AI 판독 결과의 JSON 형식이 올바르지 않습니다.');}
     if (!exactKeys(result, schema.required) || typeof result.clock !== 'string' || typeof result.date !== 'string') {
-      throw new Error('OpenAI 판독 결과가 지정한 항목과 일치하지 않습니다.');
+      throw new Error('AI 판독 결과가 지정한 항목과 일치하지 않습니다.');
     }
     const {people, scene} = result;
     if (scene === 'unclear') throw new Error('사진에서 사람 수를 판단하기 어렵습니다. 직접 확인해 주세요.');
-    if (!Array.isArray(people) || scene !== (people.length ? 'people' : 'empty')) {
+    if (!Array.isArray(people) || people.length > 1000 || scene !== (people.length ? 'people' : 'empty')) {
       throw new Error('사람 유무와 판독 목록이 맞지 않습니다. 사진을 확인해 주세요.');
     }
     for (const person of people) {
@@ -1664,16 +1816,9 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     return {people, clock, date};
   }
 
-  async function once(file, key, model, second) {
-    const image = await jpeg(file, second ? 1920 : 1600, second);
-    return extract(await request(key, {
-      model, store: false, max_output_tokens: 8192,
-      input: [{role: 'user', content: [
-        {type: 'input_text', text: (second ? checkPrompt : prompt) + JSON.stringify(schema)},
-        {type: 'input_image', image_url: asDataURL(image.jpeg), detail: 'high'}
-      ]}],
-      text: {format: {type: 'json_schema', name: 'photo_review', strict: true, schema}}
-    }));
+  async function once(file,key,config,second) {
+    const image=await jpeg(file,second?1920:1600,second);
+    return extract(await request(config,key,asDataURL(image.jpeg),second?checkPrompt:prompt),config.provider);
   }
 
   const groups = people => people.map(p => [p.head, p.top, p.vest].join('|')).sort().join('/');
@@ -1696,26 +1841,21 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     return reasons.join(' / ');
   }
 
-  async function analyze(file, key, model = 'gpt-5.4-mini', double = true) {
-    key = typeof key === 'string' ? key.trim() : '';
-    model = typeof model === 'string' ? model.trim() : '';
-    if (!/^[A-Za-z0-9_.-]{1,1024}$/.test(key)) throw new Error('유효한 OpenAI API 키를 입력해 주세요.');
-    // 모델명 칸에 키를 붙여 넣었을 때 요청 본문으로 전송되지 않도록 합니다.
-    if (!/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,200}$/.test(model) || /^sk-/i.test(model) || model === key) {
-      throw new Error('사용할 OpenAI 모델명을 확인해 주세요.');
-    }
+  async function analyze(file, key, model='', double=true, provider='openai', endpoint='') {
+    key=typeof key==='string'?key.trim():'';
+    const config=configure(provider,key,model,endpoint);
     if (typeof double !== 'boolean') throw new Error('판독 횟수 설정을 확인해 주세요.');
-    const first = await once(file, key, model, false);
+    const first = await once(file, key, config, false);
     let second = first;
     if (double) {
-      try { second = await once(file, key, model, true); }
+      try { second = await once(file, key, config, true); }
       catch (err) { return {...first, verified: false, reason: '2차 판독 실패 · ' + err.message}; }
     }
     const reason = review(first, second);
     return {...first, verified: !reason, reason};
   }
 
-  window.Vision = {colors, analyze, jpeg};
+  window.Vision = {colors, analyze, jpeg, defaults, configure, customURL};
 })();
 
 ;
@@ -3393,7 +3533,7 @@ function settings(strict=true){
  if(strict)test([w,h].every(v=>v===0||v>=1&&v<=400),'사진 크기는 1~400 mm 범위로 입력하거나 비워 주세요.');
  return {map,ranges,exceptions:specialDays,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
 }
-function prefs(){return {version:3,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value}}
+function prefs(){return {version:3,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value==='manual'?'manual':'ai',provider:$('mode').value}}
 function setPrefs(p){
  test(Array.isArray(p.map)&&Array.isArray(p.ranges)&&[...p.map,...p.ranges].every(o=>o&&typeof o==='object'),'기준설정 JSON 파일을 확인해 주세요.');
  test(p.exceptions===undefined||Array.isArray(p.exceptions)&&p.exceptions.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&validDay(a[0])&&knownKind(a[1])),'평일·휴일 예외 날짜를 확인하세요.');
@@ -3402,7 +3542,7 @@ function setPrefs(p){
  $('reportGap').value=String([1,3,5,10,15,30].includes(p.report?.gap)?p.report.gap:5);
  $('reportStrict').value=p.report?.strict?'review':'single';
  $('rowsMap').replaceChildren();(p.map.length?p.map:[{}]).forEach(mapAdd);timeSet(p.ranges);
- $('width').value=p.width||'';$('height').value=p.height||'';$('double').checked=p.double!==false;$('mode').value=p.mode==='manual'?'manual':'ai';modeChanged();badges();
+ $('width').value=p.width||'';$('height').value=p.height||'';$('double').checked=p.double!==false;$('mode').value=p.mode==='manual'?'manual':Object.hasOwn(Vision.defaults,p.provider)?p.provider:p.mode==='ai'?'openai':'manual';modeChanged();badges();
 }
 function badges(){
  const s=settings(false);displayRanges(s.ranges);
@@ -3414,8 +3554,78 @@ function changed(){
  badges();firstRefresh();$('saved').textContent='';
  if(state.rows.length){state.plans=[];state.reports=[];render();$('rebuild').disabled=false;status('기준이 바뀌었습니다. 수정값 반영을 누르면 기존 판독값으로 다시 분류합니다.');}
 }
-function modeChanged(){const manual=$('mode').value==='manual';for(const id of ['keyBlock','modelBlock','aiFoot'])$(id).hidden=manual}
-$('mode').onchange=modeChanged;$('clearKey').onclick=()=>{$('apiKey').value='';$('consent').checked=false};
+  const services={
+    manual:{name:'직접 입력'},
+    openai:{name:'OpenAI',url:'https://platform.openai.com/api-keys',path:'OpenAI Platform 로그인 → 프로젝트 선택 → API Keys → Create new secret key → 생성 직후 복사'},
+    gemini:{name:'Google Gemini',url:'https://aistudio.google.com/apikey',path:'Google AI Studio 로그인 → 대시보드 → API Keys → 사용할 프로젝트의 키 복사',note:'키가 없으면 Create API key를 누르고 프로젝트를 선택한 뒤 발급하세요.'},
+    anthropic:{name:'Anthropic Claude',url:'https://platform.claude.com/keys/api-keys',path:'Claude Console 로그인 → API keys → Create key → 이름과 워크스페이스 설정 → 생성 직후 복사'},
+    xai:{name:'xAI Grok',url:'https://console.x.ai/team/default/api-keys',path:'Grok Console 로그인 → 팀 선택 → API Keys → Create API Key → 발급 후 복사'},
+    openrouter:{name:'OpenRouter',url:'https://openrouter.ai/settings/keys',path:'OpenRouter 로그인 → 워크스페이스 선택 → API Keys → Create → 이름과 사용 한도 설정 → 생성 직후 복사'},
+    custom:{name:'사용자 지정 API',path:'사용할 서비스의 개발자 콘솔 로그인 → API Keys 또는 인증 설정 → 키 생성 → 생성 직후 복사',note:'키를 발급한 서비스의 공식 문서에서 요청 주소와 이미지 인식 모델 ID를 확인하세요.'}
+  };
+  let fixedTip=false;
+  function showTip(visible) {
+    $("keyTip").hidden=!visible;
+    if(visible)$("keyTip").classList.toggle("above",($("tipHost").getBoundingClientRect?.().top||0)>($("keyTip").offsetHeight||175)+20);
+    $("how").setAttribute("aria-expanded",String(visible));
+  }
+  function closeTip(){fixedTip=false;showTip(false);}
+  $("tipHost").addEventListener("mouseenter",()=>showTip(true));
+  $("tipHost").addEventListener("mouseleave",()=>{if(!fixedTip)showTip(false);});
+  $("how").addEventListener("focus",()=>showTip(true));
+  $("how").addEventListener("blur",closeTip);
+  $("how").onclick=()=>{fixedTip=!fixedTip;showTip(fixedTip);};
+  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTip();});
+  document.addEventListener("pointerdown",event=>{if(!$("tipHost").contains(event.target))closeTip();});
+
+function clearApiKey(){
+ $('apiKey').value='';$('clearKey').hidden=true;$('consent').checked=false;
+}
+function updateEndpoint(){
+ clearApiKey();
+ const custom=$('mode').value==='custom';
+ let destination='';
+ if(custom){
+  try{destination=new URL(Vision.customURL($('endpoint').value.trim())).origin}catch{}
+  $('endpoint').setAttribute('aria-invalid',String(!!$('endpoint').value&&!destination));
+  $('consentLabel').textContent=destination?
+   '사진과 API 키를 '+destination+' 주소로 전송하며 이용료가 발생할 수 있음에 동의합니다.':
+   '고급 설정에 키를 발급한 서비스의 HTTPS 요청 주소를 입력해 주세요.';
+ }
+ $('apiKey').disabled=$('consent').disabled=custom&&!destination;
+ $('apiKey').placeholder=custom&&!destination?'주소 설정 후 키 입력':'개인 키 입력 · 저장 안 함';
+}
+function callCount(){
+ $('callCount').textContent=$('double').checked?'새 사진 1장당 최대 2회 호출':'새 사진 1장당 1회 호출 · 교차 확인 생략';
+}
+$('double').onchange=callCount;
+function modeChanged(){
+ callCount();
+ const choice=$('mode').value,service=services[choice],manual=choice==='manual',custom=choice==='custom';
+ closeTip();$('endpoint').value='';$('model').value='';
+ $('apiBox').hidden=$('apiTools').hidden=$('aiFoot').hidden=manual;
+ $('selectRow').classList.toggle('external',!manual);
+ $('advanced').open=custom;$('customURL').hidden=!custom;
+ $('model').placeholder=Vision.defaults[choice]||'이미지 입력을 지원하는 모델 ID';
+ $('modelHint').textContent=custom?'제공사의 정확한 모델 ID를 입력하세요.':'비워 두면 기본 모델을 사용합니다. 계정에서 이용할 수 없을 때만 변경하세요.';
+ $('tipTitle').textContent=service.name+' API 키 확인방법';
+ $('tipPath').textContent=service.path||'';
+ $('tipNote').textContent=service.note||'발급 화면을 닫아 전체 키가 보이지 않으면 새 키를 만드세요.';
+ $('issueKey').hidden=!service.url;
+ if(service.url)$('issueKey').href=service.url;else $('issueKey').removeAttribute('href');
+ const dest=choice==='openrouter'?'OpenRouter와 모델 제공사':service.name;
+ $('consentLabel').textContent='승인된 사진을 '+dest+'에 전송하며 이용료가 발생할 수 있음에 동의합니다.';
+ $('privacy').textContent=manual?'직접 입력을 선택하면 사진을 외부로 보내지 않습니다. 자동 판독을 원하시면 AI 종류를 선택하세요.':
+ '2차 판독을 실행할 때만 사진을 전송합니다. API 키는 설정 파일이나 브라우저 저장소에 남지 않습니다.';
+ $('aiLink').textContent='사진 판독 설정 · '+service.name;
+ updateEndpoint();
+}
+$('mode').onchange=()=>{modeChanged();$('saved').textContent=''};
+$('endpoint').oninput=updateEndpoint;
+$('apiKey').oninput=()=>{$('clearKey').hidden=!$('apiKey').value;if(!$('apiKey').value)$('consent').checked=false};
+$('clearKey').onclick=()=>{clearApiKey();$('apiKey').focus()};
+$('model').oninput=()=>{$('consent').checked=false};
+window.addEventListener('pagehide',clearApiKey);
 $('addMap').onclick=()=>mapAdd().focus();
 $('settings').addEventListener('input',e=>{if(e.target.closest('#rowsMap,#timeRows,#width,#height,#reportMode,#reportGap,#reportStrict'))changed()});
 $('save').onclick=()=>{try{settings();const p=prefs();saveFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'증빙사진_기준설정.json');$('saved').textContent='설정 파일 저장 · 키 제외'}catch(e){problem(e)}};
@@ -3442,7 +3652,7 @@ function dropScan(){
  $('notices').innerHTML='';$('senderOptions').innerHTML='';$('onlyErrors').checked=false;$('dayFilter').value='';render();
 }
 function clearData(){state=initial();dropScan();bindFiles();bindSecond();$('excelStatus').textContent='';$('chatTextArea').value='';$('pasteWrap').hidden=true;status('');buttons()}
-$('clear').onclick=()=>{if(!state.rows.length||confirm('2차 작업 자료와 분류결과만 비울까요? 기준설정과 3차 자료는 유지합니다.')){state.photos=[];state.chats=[];state.photoWarnings=[];state.cache.clear();dropScan();bindFiles();$('chatTextArea').value='';$('clearKey').click();status('2차 자료를 비웠습니다.')}};
+$('clear').onclick=()=>{if(!state.rows.length||confirm('2차 작업 자료와 분류결과만 비울까요? 기준설정과 3차 자료는 유지합니다.')){state.photos=[];state.chats=[];state.photoWarnings=[];state.cache.clear();dropScan();bindFiles();$('chatTextArea').value='';clearApiKey();status('2차 자료를 비웠습니다.')}};
 $('fileList').onclick=e=>{
  const b=e.target.closest('[data-remove]');if(!b)return;
  const {remove:k,index:i}=b.dataset;
@@ -3477,15 +3687,21 @@ $('viewRules').onclick=()=>{$('reportRules').open=true;go('reportRules')};
 $('paste').onclick=()=>{$('pasteWrap').hidden=!$('pasteWrap').hidden;if(!$('pasteWrap').hidden)$('chatTextArea').focus()};
 $('addText').onclick=()=>{const t=$('chatTextArea').value.trim();if(t){run(()=>addFiles('chat',[new File([t],'붙여넣기_'+(state.chats.length+1)+'.txt')]));$('chatTextArea').value='';$('pasteWrap').hidden=true}};
 function aiCheck(){
- test($('apiKey').value.trim(),'기준설정에서 OpenAI API 키를 입력하거나 직접 입력 방식을 선택하세요.');
- test($('consent').checked,'승인된 사진의 OpenAI 전송과 비용 발생에 동의한 후 실행하세요.');
- test($('model').value.trim(),'판독 모델 이름을 입력하세요.');
+ const provider=$('mode').value;
+ if(provider==='custom')Vision.customURL($('endpoint').value.trim());
+ test($('apiKey').value.trim(),'기준설정에서 '+services[provider].name+' API 키를 입력하거나 직접 입력을 선택하세요.');
+ const config=Vision.configure(provider,$('apiKey').value,$('model').value,$('endpoint').value.trim());
+ test($('consent').checked,'기준설정에서 사진 전송과 이용료 발생에 동의한 후 실행하세요.');
+ if(provider==='custom')test(confirm('사진과 API 키를 아래 주소로 보낼까요?\n\n'+config.url+'\n\n키 발급처와 전송 주소를 확인해 주세요.'),'사진 전송을 취소했습니다.');
+ const double=$('double').checked;
+ return {...config,double,readingId:JSON.stringify([provider,config.model,config.url,double])};
 }
-async function readPhoto(r){
+const cacheId=(r,c)=>JSON.stringify([r.hash,c.readingId]);
+async function readPhoto(r,c){
  try{
- const result=await Vision.analyze(r.file,$('apiKey').value,$('model').value,$('double').checked);
+ const result=await Vision.analyze(r.file,$('apiKey').value,c.model,c.double,c.provider,c.url);
  const data={day:result.date,clock:result.clock,people:result.people,verify:result.reason||'',error:'',analyzed:true};
- state.cache.set(r.hash,data);Object.assign(r,structuredClone(data));
+ state.cache.set(cacheId(r,c),data);Object.assign(r,structuredClone(data));
  }catch(e){r.error=e.message;r.analyzed=false}
 }
 function discover(){
@@ -3508,11 +3724,12 @@ function discover(){
  }
 }
 async function analyze(sample=null){
- const ai=!sample&&$('mode').value==='ai';
+ const ai=!sample&&$('mode').value!=='manual';
+ let selected;
  test(state.photos.length,'사진 또는 사진 폴더를 먼저 선택해 주세요.');
  const config=settings();
  if(ai){
-  aiCheck();
+  selected=aiCheck();
   if(!config.ranges.some(v=>hhmm(v.at))&&!confirm('시간대 기준이 비어 있어 자동 분류가 어렵습니다. 먼저 기준을 설정하려면 취소하세요. 날짜와 복장만 유료 판독할까요?')){$('times').open=true;go('settings');return}
  }
  progress('카톡 첨부 기록과 사진 파일명을 대조하고 있습니다.');
@@ -3526,6 +3743,15 @@ async function analyze(sample=null){
   $('notices').innerHTML=notes.length?'<details><summary>자료 대조 내역 '+notes.length+'건</summary><ul class="noticeList">'+notes.map(m=>'<li>'+esc(m)+'</li>').join('')+'</ul></details>':'';
   discover();
  }
+ if(ai){
+  // 설정이 다른 AI 판독값은 재사용하지 않는다. 관리자가 확정한 행은 보존한다.
+  for(const r of state.rows){
+   if(r.broken||r.skip||r.override)continue;
+   const cached=state.cache.get(cacheId(r,selected));
+   if(cached)Object.assign(r,structuredClone(cached));
+   else if(r.analyzed)Object.assign(r,{day:'',clock:'',people:[],analyzed:false,verify:'',error:''});
+  }
+ }
  state.reports=[];state.plans=[];render();$('stop').hidden=!ai;
  for(const [i,r] of state.rows.entries()){
   if(r.broken||r.skip||r.override)continue;
@@ -3533,8 +3759,8 @@ async function analyze(sample=null){
   if(stop){if(!r.analyzed)r.verify='중지됨 · 미판독';continue}
   if(ai&&!r.analyzed){
    progress((i+1)+' / '+state.rows.length+'번째 작업 · 날짜, 시각, 복장 판독 중',i,state.rows.length);
-   if(state.cache.has(r.hash))Object.assign(r,structuredClone(state.cache.get(r.hash)));
-   else await readPhoto(r);
+   if(state.cache.has(cacheId(r,selected)))Object.assign(r,structuredClone(state.cache.get(cacheId(r,selected))));
+   else await readPhoto(r,selected);
    if(r.error)toast((i+1)+'번째 작업 · 오류 발생 · '+r.error);
    if(r.error&&/HTTP (401|403|404)/.test(r.error)){
     for(const other of state.rows.slice(i+1))if(!other.analyzed&&!other.broken&&!other.skip)other.error='API 설정 오류로 미실행 · '+r.error;
@@ -3755,9 +3981,9 @@ for(const id of ['preview'])$(id).onclick=e=>{const b=e.target.closest('[data-ed
 function applyUpdate(){$('editor').close();run(()=>processPlans(true))}
 $('skip').onclick=()=>{const r=state.rows[editorIndex];r.skip=!r.skip;applyUpdate()};
 $('again').onclick=()=>{
- try{aiCheck();const r=state.rows[editorIndex];$('editor').close();run(async()=>{
+ try{const selected=aiCheck(),r=state.rows[editorIndex];$('editor').close();run(async()=>{
   progress((editorIndex+1)+'번째 작업 · 다시 판독 중');
-  r.override=false;r.skip=false;r.manualReport=false;await readPhoto(r);await processPlans(true);
+  r.override=false;r.skip=false;r.manualReport=false;state.cache.delete(cacheId(r,selected));await readPhoto(r,selected);await processPlans(true);
  })}catch(e){$('editError').textContent=e.message}
 };
 $('accept').onclick=()=>{
