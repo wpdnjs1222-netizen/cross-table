@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YQ5QAo7xbdWQjLIW4ppkSestfAcGgutqfz2nShNJsfI='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-hsm4cMn3I8zJviMw9PygnWl/414Iccmhpk8dlRCT+i8='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -280,7 +280,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="detailsBody">
 <div class="row clockIntro"><p><b>조출 · 주간 · 연장 · 야간 · 철야</b> 모두 사진에 찍힌 촬영 시각을 해당 시작 또는 종료 기준과 비교합니다. 전송 시각은 사진과 카톡 설명을 연결할 때만 씁니다.</p></div>
 <div id="timeRows" class="timePanels"></div>
-<p class="fine bottom">시작과 종료 모두 기준 시각 앞뒤 10분까지 인정합니다. 예를 들어 야간 시작이 18:30이면 18:20~18:40까지입니다. 종료 시각은 현장 기준을 직접 입력하세요. 비어 있거나 허용 범위를 벗어나면 검토가 필요합니다.</p>
+<p class="fine bottom"><b>퇴근 기본값</b>은 조출 06:29, 주간 16:29, 연장 22:29입니다. 야간 퇴근과 철야 출근·퇴근은 직접 입력하세요. 시작과 종료 모두 기준 시각 앞뒤 10분까지 인정하며, 기준이 비어 있거나 범위를 벗어나면 검토가 필요합니다.</p>
 
 </div></details>
 <details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">주말·공휴일 자동</span></summary>
@@ -2841,6 +2841,7 @@ function garment(p,m,tag) {
 }
 // 근무 단서와 사진에 표시된 시각을 분 단위로 대조한다.
 const startDefaults={'조출':'04:30','주간':'06:30','연장':'16:30','야간':'18:30'};
+const endDefaults={'조출':'06:29','주간':'16:29','연장':'22:29'};
 const minutesOf=clock=>Number(clock.slice(0,2))*60+Number(clock.slice(-2));
 const offsetMinutes=(photo,at)=>(minutesOf(photo)-minutesOf(at)+2160)%1440-720;
 const sideName=side=>side==='출근'?'시작':side==='퇴근'?'종료':'';
@@ -3504,14 +3505,15 @@ function outputScope(plans,photos=[]){
       {sender:'홍길동',team:'소방1(예시건설)',blue:'배관공',red:'화기원'},
       {sender:'김예시',team:'소방2(예시설비)',blue:'배관공',red:'유도원'}
     ];
-    // 예시 모드에서만 사용할 가상 시작·종료 시각입니다.
+    // 예시를 실행해도 실제 사용자가 지정한 기준은 예시 종료 후 복원한다.
     const ranges=[
       {shift:'조출',side:'출근',at:'04:30'},
       {shift:'주간',side:'출근',at:'06:30'},
       {shift:'연장',side:'출근',at:'16:30'},
       {shift:'야간',side:'출근',at:'18:30'},
-      {shift:'조출',side:'퇴근',at:'06:20'},
-      {shift:'주간',side:'퇴근',at:'16:20'}
+      {shift:'조출',side:'퇴근',at:endDefaults.조출},
+      {shift:'주간',side:'퇴근',at:endDefaults.주간},
+      {shift:'연장',side:'퇴근',at:endDefaults.연장}
     ];
     // 이 예시의 파일명 시각은 묶음 전송 시각입니다. 시간 판정은 개별 사진 속 시각을 따릅니다.
     const bundle='KakaoTalk_20261215_164217381';
@@ -3612,12 +3614,14 @@ function mapAdd(r={}){
  updateCode();
  $('rowsMap').appendChild(tr);return fields[0];
 }
-function timeSet(values=[]){
+function timeSet(values=[],legacy=false){
  $('timeRows').innerHTML=sides.map((side,i)=>'<div class="clockPanel"><h3>'+sideName(side)+' · '+side+' <small>기준 ±10분</small></h3>'+
  '<div class="clockRow labels"><span>근무 구분</span><span>기준 시각</span><span>촬영 인정 범위</span></div>'+
  shifts.map((shift,j)=>{
   const value=values.find(r=>r.shift===shift&&r.side===side),id='timePoint'+i+'_'+j;
-  const at=typeof value?.at==='string'?value.at:side==='출근'?(startDefaults[shift]||''):'';
+  const preset=(side==='출근'?startDefaults:endDefaults)[shift]||'';
+  // 이전 설정에서 비어 있던 퇴근 시각만 보완한다. 새 설정에서 직접 지운 값은 그대로 둔다.
+  const at=typeof value?.at==='string'&&!(legacy&&side==='퇴근'&&value.at==='')?value.at:preset;
   const field='<input type="time" step="60" id="'+id+'" aria-label="'+shift+' '+side+' 기준 시간" value="'+esc(hhmm(at)?at:'')+'">';
   return '<div class="clockRow"><label for="'+id+'">'+shift+' '+side+'</label>'+field+'<output for="'+id+'"></output></div>';
  }).join('')+'</div>').join('');
@@ -3722,7 +3726,7 @@ function settings(strict=true){
  if(strict)test([w,h].every(v=>v===0||v>=1&&v<=400),'사진 크기는 1~400 mm 범위로 입력하거나 비워 주세요.');
  return {map,ranges,exceptions:specialDays,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
 }
-function prefs(){return {version:4,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value==='manual'?'manual':'ai',provider:$('mode').value}}
+function prefs(){return {version:5,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value==='manual'?'manual':'ai',provider:$('mode').value}}
 function setPrefs(p){
  test(Array.isArray(p.map)&&Array.isArray(p.ranges)&&[...p.map,...p.ranges].every(o=>o&&typeof o==='object'),'기준설정 JSON 파일을 확인해 주세요.');
  test(p.exceptions===undefined||Array.isArray(p.exceptions)&&p.exceptions.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&validDay(a[0])&&knownKind(a[1])),'평일·휴일 예외 날짜를 확인하세요.');
@@ -3731,7 +3735,7 @@ function setPrefs(p){
  $('reportMode').value=['before','after'].includes(p.report?.mode)?p.report.mode:'field';
 
  fillKeywords(p.report?.keywords);
- $('rowsMap').replaceChildren();(p.map.length?p.map:[{}]).forEach(mapAdd);timeSet(p.ranges);
+ $('rowsMap').replaceChildren();(p.map.length?p.map:[{}]).forEach(mapAdd);timeSet(p.ranges,(p.version??0)<5);
  $('width').value=p.width||'';$('height').value=p.height||'';$('double').checked=p.double!==false;$('mode').value=p.mode==='manual'?'manual':Object.hasOwn(Vision.defaults,p.provider)?p.provider:p.mode==='ai'?'openai':'manual';modeChanged();badges();
 }
 function badges(){
@@ -3917,7 +3921,7 @@ $('settings').addEventListener('input',e=>{if(e.target.closest('#rowsMap,#timeRo
 $('save').onclick=()=>{try{settings();const p=prefs();saveFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'증빙사진_기준설정.json');$('saved').textContent='설정 파일 저장 · 키 제외'}catch(e){problem(e)}};
 $('restore').onclick=()=>$('jsonIn').click();
 $('jsonIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{test(f.size<3000000,'설정 파일이 너무 큽니다.');const old=JSON.parse(await f.text());setPrefs(old);changed();$('saved').textContent='설정 불러옴';
- if(old.version!==4){$('times').open=true;status('설정을 불러왔습니다. 근무 시작과 종료 모두 ±10분을 적용합니다. 제1부에서 종료 기준 시각을 확인하세요.');toast('설정을 불러왔습니다. 근무별 종료 기준 시각을 확인하세요.',5000)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
+ if((old.version??0)<5){$('times').open=true;status('기존 설정을 불러왔습니다. 조출·주간·연장 퇴근 시각이 비어 있으면 기본값을 적용합니다.');toast('제1부에서 퇴근 기준 시각을 확인하세요. 직접 지정한 시각은 유지했습니다.',5000)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
 function bindFiles(){
  $('firstImportWarnings').hidden=!state.photoWarnings.length;
  $('firstImportWarnings').textContent=state.photoWarnings.join('\n');
