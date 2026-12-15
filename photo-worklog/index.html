@@ -104,6 +104,8 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 
 .prepGrid{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:15px}.prepGrid>div{min-width:0}.prepExample{padding:16px 18px;border-radius:10px;background:#f1f6f3;overflow-wrap:anywhere}.prepPath,.prepLeaf{display:flex;align-items:center;gap:7px;line-height:1.5}.prepPath{margin-top:9px;font-weight:700;color:#095c4e}.prepLeaf{font-size:.87rem;padding-left:24px;margin-top:3px;color:#475f5c}.prepLeaf svg{width:16px;height:16px}.prepPath svg,.prepLeaf svg{flex-shrink:0}.prepExample .bottom{border-top:1px solid #d4e4dc;padding-top:9px!important;margin-top:12px!important}#firstBody .scroll{max-height:310px;margin:12px 0}#firstBody li{overflow-wrap:anywhere}#firstResults .fine{margin-top:12px}#rosterStats{margin:10px 0}#rosterStats td{min-width:90px}#rosterStats .scroll{max-height:285px}#rosterStats .fine{margin-top:8px}#firstImportWarnings{max-height:180px;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}
 @media(max-width:760px){.prepGrid{grid-template-columns:1fr}.prepLeaf{padding-left:12px;font-size:.8rem}.prepExample{padding:12px}.prepLeaf svg{display:none}}
+
+.prepOutput{border-top:1px solid #ccddd5;margin:10px 0 4px;padding-top:10px;font-size:.9rem}.prepOutput div{margin-top:4px;overflow-wrap:anywhere}.prepOutput strong,.firstNames strong{color:var(--accent);font-weight:750}.firstNames td:nth-child(2){color:#536863;max-width:350px}.firstNames td:last-child{min-width:280px}.firstNames td{overflow-wrap:anywhere}.firstNames td:nth-child(2){min-width:145px}.teamFirst input{max-width:150px;min-width:110px;padding:6px 8px}.teamFirst table{min-width:660px}.previewHeading{margin-top:20px}#firstBody .firstNames{max-height:410px}#firstBody .previewHeading .fine{margin:0}.firstNames td:first-child{width:55px}.firstNames tr:hover td{background:#f3faf7}
 </style>
 </head>
 <body>
@@ -127,7 +129,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div><h1>카톡 증빙사진 정리봇</h1><p>발신자와 촬영일별로 사진을 모아 주세요. 봇이 팀을 찾고 카톡 보고와 사진을 대조해 엑셀을 작성합니다.</p></div>
 <button id="sample" class="outline"><svg><use href="#play-ic"/></svg>1~3차 예시 5건 체험</button>
 </header>
-<nav class="jump" aria-label="작업 구역 바로가기"><a href="#settings">기준설정</a><a href="#prepare"><b>1차</b> 폴더 정리</a><a href="#run"><b>2차</b> 출퇴근 분류</a><a href="#output"><b>3차</b> 엑셀 작성</a></nav>
+<nav class="jump" aria-label="작업 구역 바로가기"><a href="#settings">기준설정</a><a href="#prepare"><b>1차</b> 사진명 정리</a><a href="#run"><b>2차</b> 출퇴근 분류</a><a href="#output"><b>3차</b> 엑셀 작성</a></nav>
 <div hidden id="demoNote" class="notice row"><span>예시 모드입니다. 사진 앞에 적은 여러 줄 설명과 사진 뒤의 혼합 보고를 확인하세요. 5번째 사진은 16:29에 주간 퇴근과 연장 출근이 겹칩니다. AI 비용은 발생하지 않습니다.</span><button id="quitDemo">예시 종료</button></div>
 <section id="settings">
 <div class="row sectionHead"><h2><span>제1부</span>기준설정</h2><div class="flex"><span id="saved" class="fine" role="status"></span><button id="restore">설정 불러오기</button><input hidden id="jsonIn" type="file" accept=".json"><button id="save" class="outline"><svg><use href="#save-ic"/></svg>설정 저장</button></div></div>
@@ -193,7 +195,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <p class="hint bottom" id="privacy">대화와 엑셀은 브라우저에서 처리합니다. 설정은 JSON 파일로 저장하며 API 키와 사진은 포함하지 않습니다.</p>
 </div></section>
 <section id="prepare">
-<div class="row sectionHead"><h2><span>제2부</span>1차 작업 <small>사진 폴더 정리</small></h2><button id="eraseFirst" class="plain" disabled>1차 자료 비우기</button></div>
+<div class="row sectionHead"><h2><span>제2부</span>1차 작업 <small>폴더에서 사진명 만들기</small></h2><button id="eraseFirst" class="plain" disabled>1차 자료 비우기</button></div>
 <div class="panel manualGuide">
 <div class="row"><h3><svg><use href="#folder-ic"/></svg>발신자와 촬영일만 폴더명에 적어 주세요.</h3><button class="small" id="firstExample"><svg><use href="#download-ic"/></svg>예시 폴더 ZIP 저장</button></div>
 <div class="manualSteps">
@@ -203,17 +205,17 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 </div>
 <div class="prepGrid">
 <div class="prepExample"><div class="row"><b>저장 예시</b><span class="fine">발신자_촬영일</span></div>
-<div class="prepPath"><svg><use href="#folder-ic"/></svg>홍길동 총무_2026-12-14</div>
+<div class="prepPath"><svg><use href="#folder-ic"/></svg>모듈팀 홍길동_2026-12-14</div>
 <div class="prepLeaf"><svg><use href="#photo-ic"/></svg>KakaoTalk_20261215_151012345.jpg</div>
 <div class="prepLeaf"><svg><use href="#photo-ic"/></svg>KakaoTalk_20261215_151012345_01.jpg</div>
-<div class="prepPath"><svg><use href="#folder-ic"/></svg>김예시_2026-12-15</div>
-<p class="fine bottom">폴더 하나를 <b>홍길동 총무_2026-12-14.zip</b>으로 저장해도 됩니다. 원본명 속 전송일은 무시합니다.</p></div>
-<div class="drop" id="rawArea"><svg><use href="#folder-ic"/></svg><h3>카톡 원본 사진</h3><p>이곳에 ZIP을 놓거나 폴더를 선택하세요.<br>선택하면 바로 팀별로 정리합니다.</p>
+<div class="prepOutput"><b>1차 저장 사진명 예시</b><div><strong>2026-12-14_모듈팀 홍길동_모듈팀_</strong>KakaoTalk_20261215_151012345.jpg</div></div>
+<p class="fine bottom">폴더 하나를 <b>모듈팀 홍길동_2026-12-14.zip</b>으로 저장해도 됩니다. 원본명 속 전송일은 무시합니다.</p></div>
+<div class="drop" id="rawArea"><svg><use href="#folder-ic"/></svg><h3>카톡 원본 사진</h3><p>이곳에 ZIP을 놓거나 폴더를 선택하세요.<br>선택하면 변경될 사진명이 아래에 표시됩니다.</p>
 <div class="flex"><button class="primary" data-pick="rawZip">원본 ZIP 선택</button><button data-pick="rawFolder">폴더 선택</button></div></div></div>
 <input id="rawZip" type="file" accept=".zip" multiple hidden><input id="rawFolder" type="file" webkitdirectory multiple hidden>
-<p class="hint">원본 사진명과 파일 내용을 유지합니다. 팀은 제1부의 발신자별 고정 팀을 따릅니다. 1차에서는 AI를 사용하지 않습니다.</p>
-<div class="row runbar"><h3>1차 결과 <small>날짜 · 팀 · 발신자</small></h3><button class="outline" id="saveFirst" disabled><svg><use href="#download-ic"/></svg>1차 정리 ZIP 저장</button></div>
-<div id="firstStatus" class="notice" role="status" hidden></div><div id="firstResults" hidden><div id="firstBody"></div><p class="fine">저장한 ZIP을 압축 해제하지 않고 2차에서 카톡 대화와 함께 다시 선택하세요. 새 폴더나 ZIP을 선택하면 1차 목록만 교체됩니다.</p></div>
+<p class="hint">내 컴퓨터의 원본은 그대로 둡니다. 저장하는 ZIP 속 사진명 앞에 <b>촬영일_발신자_팀명</b>을 붙입니다. 제1부에 등록한 고정 팀이 우선이며, 미등록이면 발신자 이름 앞의 팀 표시를 읽습니다.</p>
+<div class="row runbar"><h3>1차 결과 <small>원본명과 변경 사진명</small></h3><button class="outline" id="saveFirst" disabled><svg><use href="#download-ic"/></svg>1차 정리 ZIP 저장</button></div>
+<div id="firstStatus" class="notice" role="status" hidden></div><div id="firstResults" hidden><div id="firstBody"></div><p class="fine">2차에서는 저장한 ZIP 또는 그 안의 이름이 바뀐 사진을 카톡 대화와 함께 다시 선택하세요. 새 폴더나 ZIP을 선택하면 1차 목록만 교체됩니다.</p></div>
 </div></section>
 <section id="run"><div class="row sectionHead"><h2><span>제3부</span>2차 작업</h2><button id="clear" class="plain">2차 자료 비우기</button></div>
 <div class="panel">
@@ -771,7 +773,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         continue;
       }
       let folder=parts.length===3?parts[1]:'',folderConflict='';
-      if(senders){
+      if(senders&&file.preparedMeta){folder=''}else if(senders){
         const directories=parts.slice(1,-1).filter(s=>!dateFolder(s));
         const known=unique(directories.filter(s=>senders.has(s)));
         folder='';
@@ -808,9 +810,10 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     const m=base.match(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2})_([^_]+)_([^_]+)(?:_(.+))?$/);
     if(!m)return null;
     const dt=day({year:m[1],month:m[2],day:m[3]});
-    const sender=m[4].trim(),tail=m[6]||'';
+    const unlabel=t=>m[6]?t.replaceAll('%5F','_').replaceAll('%25','%'):t;
+    const sender=unlabel(m[4].trim()),tail=m[6]||'';
     const number=tail?tail.match(/^(\d{1,8})$/):m[5].match(/\s*\((\d{1,8})\)$/);
-    const team=(!tail&&number?m[5].slice(0,number.index):m[5]).trim();
+    const team=unlabel((!tail&&number?m[5].slice(0,number.index):m[5]).trim());
     if(!dt||!sender||!team||sender.length>60||team.length>50||/^[.]+$/.test(team))return null;
     const original=tail&&!number?tail+ext:'';
     return {day:dt,sender,team,original,order:number?+number[1]:0};
@@ -1033,7 +1036,13 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       for(const text of notices)warnings.push(norm(f.name)+' · '+text);
     }
     const chatSenders=new Set(records.map(r=>r.sender).filter(Boolean));
-    for(const f of photoFiles){const m=f.preparedMeta||manualName(f.name);if(m)chatSenders.add(m.sender)}
+    for(const f of photoFiles){
+      const m=f.preparedMeta||manualName(f.name);
+      if(!m)continue;
+      chatSenders.add(m.sender);
+      // 압축을 풀어 개별 사진만 선택해도 폴더 기록과 동일한 촬영일·발신자 규칙을 사용한다.
+      if(!f.preparedMeta&&m.original)f.preparedMeta=m;
+    }
     for(const configured of configuredSenders||[]){
       if(typeof configured==='string'&&configured.trim())chatSenders.add(norm(configured.trim()));
     }
@@ -1104,7 +1113,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       if(row.order)used.get(row.sender).add(row.order);
     }
     const next=new Map();
-    const ordered=r=>r.file.preparedMeta?folderFileKey(r.filename):r.filename;
+    const ordered=r=>r.file.preparedMeta?folderFileKey(r.file.preparedMeta.original):r.filename;
     rows.sort((a,b)=>(a.chatline||Infinity)-(b.chatline||Infinity)||compare(ordered(a),ordered(b)));
     for(const r of rows){
       if(!r.order){
@@ -3450,6 +3459,7 @@ async function addFiles(k,files){
    state.photoWarnings.push(...data.warnings);files=data.photos;
    if(!files.length){bindFiles();status('추가된 사진이 없습니다. 위의 확인 내역을 확인하세요.',true);return}
   }
+  if(k==='folder'&&files.some(f=>f.name==='폴더기록.json'))files=files.filter(f=>f.name!=='폴더기록.json');
   const arr=k==='chat'?state.chats:state.photos;
   arr.push(...files);dropScan();
   const metadata=k==='chat'?[]:files.map(f=>f.preparedMeta||PhotoInput.manualName(f.name)).filter(Boolean);
@@ -3519,7 +3529,7 @@ async function analyze(sample=null){
  state.reports=[];state.plans=[];render();$('stop').hidden=!ai;
  for(const [i,r] of state.rows.entries()){
   if(r.broken||r.skip||r.override)continue;
-  if(sample){Object.assign(r,sample.readings[r.filename],{analyzed:true});continue}
+  if(sample){Object.assign(r,sample.readings[r.file.preparedMeta?.original||r.filename],{analyzed:true});continue}
   if(stop){if(!r.analyzed)r.verify='중지됨 · 미판독';continue}
   if(ai&&!r.analyzed){
    progress((i+1)+' / '+state.rows.length+'번째 작업 · 날짜, 시각, 복장 판독 중',i,state.rows.length);
@@ -3837,33 +3847,46 @@ const PrepIO=(()=>{
   }
   return rows;
  }
+ // 미등록 발신자는 이름 맨 앞에 팀 표기가 하나만 분명할 때 폴더에서 제안한다.
+ function senderTeam(sender){
+  const parts=String(sender||'').trim().split(/\s+/);
+  const head=parts[0].replace(/^\[([^\]]+)\]$/,'$1');
+  if(!/^[가-힣a-zA-Z\d-]{1,25}팀(?:\d{1,4})?$/.test(head)||/^(?:미정|미등록|미지정|전체|소속|기타|미확인|공통)팀$/.test(head))return '';
+  if(parts.slice(1).some(s=>/팀(?:\d{1,4})?$/.test(s)))return '';
+  return teamShort(head);
+ }
+ // 밑줄을 쓰는 이름이어도 구분자가 섞이지 않게 저장한다. 카톡 원본명은 그대로 붙인다.
+ const labelToken=s=>s.replaceAll('%','%25').replaceAll('_','%5F');
+ const copyName=(day,sender,team,filename)=>[day,labelToken(sender),labelToken(team),filename].join('_');
  function organize(rows,mappings){
    const bySender=group(mappings,r=>r.sender),byHash=group(rows.filter(r=>r.hash),r=>r.hash);
    const paths=new Map;
    return rows.map((r,i)=>{
-    const entries=bySender.get(r.sender)||[],team=teamShort(entries[0]?.team||entries[0]?.sheet||'');
-    let note=r.error||(!entries.length?'고정 팀 미등록':entries.length>1?'발신자 중복 등록':!good(team)||team.length>50?'고정 팀 입력 필요':'');
+    const entries=bySender.get(r.sender)||[],fixed=entries[0]?.team||entries[0]?.sheet||'';
+    const inferred=!fixed&&entries.length<2?senderTeam(r.sender):'';
+    const team=teamShort(fixed||inferred),name=team&&r.day&&r.sender?copyName(r.day,r.sender,team,r.filename):'';
+    let note=r.error||(entries.length>1?'발신자 중복 등록':!team?'팀 지정 필요':!good(team)||team.length>50?'고정 팀 이름 확인 필요':!good(name)?'저장할 사진명이 너무 길거나 사용할 수 없는 기호가 있습니다.':'');
     let path='';
     if(!note){
       const copies=byHash.get(r.hash)||[];
       if(copies.some(o=>o.sender!==r.sender||o.day!==r.day))note='같은 사진에 서로 다른 날짜 또는 발신인이 지정됐습니다.';
       else if(copies[0]!==r)note='동일한 사진이 있어 한 장만 저장합니다.';
       else{
-       const base=[r.day,team,r.sender],k=keyOf(...base,r.filename.toLowerCase()),seq=1+(paths.get(k)||0);paths.set(k,seq);
-       path=[...base,...(seq>1?['동명'+seq]:[]),r.filename].join('/');
+       const base=[r.day,team,r.sender],k=keyOf(...base,name.toLowerCase()),seq=1+(paths.get(k)||0);paths.set(k,seq);
+       path=[...base,...(seq>1?['동명'+seq]:[]),name].join('/');
       }
     }
-    return {...r,task:i+1,team,path,note};
+    return {...r,task:i+1,team,name,path,note,inferred:!!inferred};
    });
  }
  async function pack(plans){
    const z=new JSZip,entries=[];
    for(const p of plans)if(p.path){
      z.file(p.path,await p.file.arrayBuffer());
-     const {day,sender,team,filename,hash,path}=p;entries.push({day,sender,team,filename,hash,path});
+     const {day,sender,team,filename,name,hash,path}=p;entries.push({day,sender,team,filename,name,hash,path});
    }
    test(entries.length,'팀이 연결된 사진이 없습니다.');
-   z.file('폴더기록.json',JSON.stringify({format:'field-photo-folders',version:1,entries}));
+   z.file('폴더기록.json',JSON.stringify({format:'field-photo-folders',version:2,entries}));
    return z.generateAsync({type:'blob',compression:'STORE'});
  }
  async function read(files){
@@ -3874,15 +3897,17 @@ const PrepIO=(()=>{
      const z=await open(f),entry=z.file('폴더기록.json');
      test(entry&&entry._data.uncompressedSize<16*1024**2,'1차 정리 ZIP을 선택하세요. 처음 받은 카톡 ZIP은 제2부에서 먼저 정리하세요.');
      const m=JSON.parse(await entry.async('string'));
-     test(m.format==='field-photo-folders'&&m.version===1&&Array.isArray(m.entries)&&m.entries.length&&m.entries.length<=maxRows,'1차 폴더 기록 형식이 잘못됐습니다.');
+     test(m.format==='field-photo-folders'&&[1,2].includes(m.version)&&Array.isArray(m.entries)&&m.entries.length&&m.entries.length<=maxRows,'1차 폴더 기록 형식이 잘못됐습니다.');
      const refs=group(m.entries,e=>e?.path);
      for(const p of m.entries){
       try{
        test(p&&validDay(p.day)&&[p.team,p.sender,p.filename].every(good)&&picture.test(p.filename)&&p.team.length<=50&&p.sender.length<=60&&typeof p.path==='string','폴더 정보 누락');
        const a=p.path.split('/');
-       test(refs.get(p.path).length===1&&a[0]===p.day&&a[1]===p.team&&a[2]===p.sender&&a.at(-1)===p.filename&&(a.length===4||a.length===5&&/^동명\d+$/.test(a[3])),'저장 경로와 1차 기록 불일치');
+       const saved=m.version===1?p.filename:copyName(p.day,p.sender,p.team,p.filename);
+       test(good(saved)&&(m.version===1||p.name===saved),'1차 사진명과 촬영일·발신자·팀 불일치');
+       test(refs.get(p.path).length===1&&a[0]===p.day&&a[1]===p.team&&a[2]===p.sender&&a.at(-1)===saved&&(a.length===4||a.length===5&&/^동명\d+$/.test(a[3])),'저장 경로와 1차 기록 불일치');
        const e=z.file(p.path);test(e&&!e.dir&&(e.unsafeOriginalName||e.name)===p.path,'원본 파일 누락 또는 경로 변경');allow(e._data.uncompressedSize);
-       const file=await fromEntry(e,p.filename);
+       const file=await fromEntry(e,saved);
        test(await digest(file)===p.hash,'사진 내용이 1차와 다릅니다.');
        file.preparedMeta={sender:p.sender,team:p.team,day:p.day,original:p.filename,order:0};
        photos.push(file);
@@ -4047,23 +4072,46 @@ function firstRefresh(){
  $('eraseFirst').disabled=!firstRows.length;
  $('firstResults').hidden=!firstRows.length;
  if(!firstRows.length){$('firstBody').replaceChildren();firstStatus('');return}
- const groups=group(list,p=>keyOf(p.day,p.sender,p.team));
- const needs=uniq(holds.filter(p=>p.sender&&!p.error&&!p.team).map(p=>p.sender));
- const line='정리 '+list.length+'장 · '+uniq(list.map(p=>p.day)).length+'일 · 발신자 '+uniq(list.map(p=>p.sender)).length+'명 · 확인 '+holds.length+'건';
+ const recognized=firstPlans.filter(p=>p.sender&&p.day&&!p.error),people=[...group(recognized,p=>p.sender).values()];
+ const line='사진명 변경 '+list.length+'장 · 촬영일 '+uniq(recognized.map(p=>p.day)).length+'일 · 발신자 '+people.length+'명 · 확인 '+holds.length+'건';
  firstStatus((firstExample?'예시 자료 · ':'')+line);
- $('firstBody').innerHTML=(needs.length?'<div class="review">팀이 없는 발신자 '+needs.length+'명 · '+esc(needs.join(', '))+' <button id="supplyFirst" class="small">기준설정에서 팀 지정</button></div>':'')+
- (list.length?'<div class="scroll">'+table(['촬영일','발신자','고정 팀','사진 수','ZIP 안의 저장 위치'],[...groups.values()].map(g=>'<tr><td>'+esc(g[0].day)+'</td><td>'+esc(g[0].sender)+'</td><td><b>'+esc(g[0].team)+'</b></td><td>'+g.length+'장</td><td>'+esc([g[0].day,g[0].team,g[0].sender].join(' / '))+'</td></tr>').join(''))+'</div>':'')+
- (holds.length?'<details open><summary class="warn">ZIP에서 보류한 항목 '+holds.length+'건</summary><ul class="noticeList">'+holds.map(p=>'<li>'+p.task+'번째 · '+esc(p.source)+' · '+esc(p.note)+'</li>').join('')+'</ul></details>':'')+
- (list.length?'<details><summary>원본명과 저장 경로 확인</summary><ul class="noticeList">'+list.map(p=>'<li>'+esc(p.path)+'</li>').join('')+'</ul></details>':'');
- const btn=$('supplyFirst');
- if(btn)btn.onclick=()=>{
+ const teamTable=people.length?'<div class="scroll teamFirst">'+table(['발신자','촬영일','팀명','적용 기준','사진 수'],people.map((g,i)=>{
+    const p=g[0],days=uniq(g.map(v=>v.day)).sort(),dates=days.length===1?days[0]:days[0]+' 외 '+(days.length-1)+'일';
+    const dupe=p.note==='발신자 중복 등록',reason=dupe?'중복 등록':p.inferred?'발신자명에서 확인':p.team?'고정 팀':'팀 입력 필요';
+    return '<tr><td><b>'+esc(p.sender)+'</b></td><td>'+esc(dates)+'</td><td><div class="flex">'+
+      (dupe?'<button class="small" data-dupe>중복 설정 확인</button>':'<input maxlength="35" placeholder="팀 이름" aria-label="'+esc(p.sender)+' 적용 팀" value="'+esc(p.team)+'" data-team-field="'+i+'" '+(state.demo||firstExample?'disabled':'')+'><button data-set-team="'+i+'" class="small" '+(state.demo||firstExample?'disabled':'')+'>팀 적용</button>')+
+      '</div></td><td class="'+(dupe||!p.team?'warn':'ok')+'">'+esc(reason)+'</td><td>'+g.length+'장</td></tr>';
+ }).join(''))+'</div>':'';
+ const preview=list.length?'<div class="row previewHeading"><h3>저장할 사진명</h3><span class="fine">앞부분은 폴더와 팀 정보, 뒷부분은 카톡 원본명입니다.</span></div>'+
+ '<div class="scroll firstNames">'+table(['번호','원본 사진명','1차 ZIP에 저장할 사진명'],list.map(p=>'<tr><td>'+p.task+'</td><td>'+esc(p.filename)+'</td><td><strong>'+esc(p.name.slice(0,-p.filename.length))+'</strong>'+esc(p.filename)+'</td></tr>').join(''))+'</div>':'';
+ const errors=holds.length?'<details open><summary class="warn">보류한 항목 '+holds.length+'건</summary><ul class="noticeList">'+holds.map(p=>'<li>'+p.task+'번째 · '+esc(p.filename)+' · '+esc(p.note)+'</li>').join('')+'</ul></details>':'';
+ const paths=list.length?'<details><summary>ZIP 안의 저장 경로 확인</summary><ul class="noticeList">'+list.map(p=>'<li>'+esc(p.path)+'</li>').join('')+'</ul></details>':'';
+ const body=$('firstBody');
+ body.innerHTML=teamTable+errors+preview+paths;
+ body.onclick=e=>{
+   if(e.target.closest('[data-dupe]')){go('settings');return}
+   const b=e.target.closest('[data-set-team]');
+   if(!b||busy||state.demo||firstExample)return;
+   const idx=+b.dataset.setTeam,p=people[idx][0],field=body.querySelector('[data-team-field="'+idx+'"]');
+   const team=teamShort(field.value);
+   if(!team||/[<>:"/\\|?*]/.test(team)){toast('팀 이름을 확인해 주세요.');field.focus();return}
    if(!getMap().length)$('rowsMap').replaceChildren();
-   let focus;
-   for(const sender of needs){
-    const tr=qa('#rowsMap tr').find(t=>t.querySelector('input').value.trim()===sender)||mapAdd({sender}).closest('tr');
-    focus=focus||tr.querySelectorAll('input')[1];
+   const tr=qa('#rowsMap tr').find(tr=>tr.querySelector('input').value.normalize('NFC').trim()===p.sender)||mapAdd({sender:p.sender,team}).closest('tr');
+   const [,teamInput,sheet]=qa('input',tr);
+   if(teamInput.value.trim()!==team&&sheet.value.trim()&&!sameTeam(team,sheet.value.trim()))sheet.value='';
+   teamInput.value=team;teamInput.dispatchEvent(new Event('input',{bubbles:true}));
+   toast('고정 팀에 반영했습니다. '+p.sender+' → '+team);
+ };
+ body.onkeydown=e=>{
+   if(e.key==='Enter'&&e.target.matches('[data-team-field]')){
+    e.preventDefault();body.querySelector('[data-set-team="'+e.target.dataset.teamField+'"]').click();
    }
-   badges();go('settings');focus?.focus({preventScroll:true});
+ };
+ body.oninput=e=>{
+   if(!e.target.matches('[data-team-field]'))return;
+   const pending=qa('[data-team-field]',body).some(t=>t.value.trim()!==people[+t.dataset.teamField][0].team);
+   $('saveFirst').disabled=pending||!list.length;
+   firstStatus(pending?'팀 이름을 변경하셨습니다. 해당 행에서 ‘팀 적용’을 누르면 사진명이 바뀝니다.':line);
  };
 }
 async function firstLoad(files,sample=false){
@@ -4081,7 +4129,7 @@ $('saveFirst').onclick=()=>run(async()=>{
  firstRefresh();
  const blob=await PrepIO.pack(firstPlans);
  saveFile(blob,(firstExample?'예시_':'')+'1차_정리사진.zip');
- toast('1차 ZIP 저장을 시작했습니다. 2차에서 대화와 함께 다시 선택하세요.');
+ toast('사진명을 바꾼 ZIP을 저장합니다. 2차에 카톡 대화와 함께 올리세요.');
 });
 for(const id of ['rawZip','rawFolder'])$(id).onchange=e=>{const files=[...e.target.files];e.target.value='';run(()=>firstLoad(files))};
 const rawArea=$('rawArea');
