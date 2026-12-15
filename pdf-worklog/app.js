@@ -31,63 +31,185 @@
     option($("baseNo"),n,"팀"+n);option($("sheetNo"),n,"팀"+n);
   }
   $("baseNo").value="1";
+  const onceOnly='전체 키를 따로 보관하지 않고 창을 닫았다면 새 키를 발급하세요.';
   const services={
     local:{name:'내 기기'},
-    openai:{name:'OpenAI',url:'https://platform.openai.com/api-keys',path:'OpenAI Platform 로그인 → 프로젝트 선택 → API Keys → Create new secret key → 생성 직후 복사'},
-    gemini:{name:'Google Gemini',url:'https://aistudio.google.com/apikey',path:'Google AI Studio 로그인 → 대시보드 → API Keys → 사용할 프로젝트의 키 복사',note:'키가 없으면 Create API key를 누르고 프로젝트를 선택한 뒤 발급하세요.'},
-    anthropic:{name:'Anthropic Claude',url:'https://platform.claude.com/keys/api-keys',path:'Claude Console 로그인 → API keys → Create key → 이름과 워크스페이스 설정 → 생성 직후 복사'},
-    xai:{name:'xAI Grok',url:'https://console.x.ai/team/default/api-keys',path:'Grok Console 로그인 → 팀 선택 → API Keys → Create API Key → 발급 후 복사'},
-    openrouter:{name:'OpenRouter',url:'https://openrouter.ai/settings/keys',path:'OpenRouter 로그인 → 워크스페이스 선택 → API Keys → Create → 이름과 사용 한도 설정 → 생성 직후 복사'},
-    custom:{name:'사용자 지정 API',path:'사용할 서비스의 개발자 콘솔 로그인 → API Keys 또는 인증 설정 → 키 생성 → 생성 직후 복사',note:'키를 발급한 서비스의 공식 문서에서 요청 주소와 이미지 인식 모델 ID를 확인하세요.'}
+    openai:{name:'OpenAI',url:'https://platform.openai.com/api-keys',host:'api.openai.com',
+      source:'생성 직후 ‘Save your key’ 창에서 Secret key 옆 Copy를 누르세요. sk-로 시작하는 긴 문자열을 처음부터 끝까지 붙여 넣으세요.',
+      skip:'Tracking ID(추적 ID), 프로젝트 ID, 키 이름, 목록에서 일부가 가려진 값, Bearer 문구',
+      steps:['OpenAI Platform에서 사용할 프로젝트를 선택한 뒤 API Keys를 엽니다.',
+        '우측 상단의 + Create new secret key(새 비밀 키 생성)를 누릅니다.',
+        '본인 계정과 프로젝트를 확인하고 키 이름을 정한 뒤 Create secret key를 누릅니다.',
+        '‘Save your key’ 창에서 비밀 키 옆 Copy(복사)를 누르세요. 봇으로 돌아와 API 키 입력칸에 붙여 넣고 ‘API 연결 테스트’를 누릅니다.'],
+      note:'ChatGPT 구독과 API 요금은 별도입니다. Admin keys 화면이라면 위의 API 키 관리 페이지에서 프로젝트 키를 만드세요.'},
+    gemini:{name:'Google Gemini',url:'https://aistudio.google.com/api-keys',host:'generativelanguage.googleapis.com',
+      source:'Google AI Studio의 API Keys 목록에서 해당 프로젝트의 키를 열고 복사 아이콘으로 전체 키를 복사하세요.',
+      skip:'프로젝트 이름·번호·ID, 키 이름, Key ID, 일부만 표시된 키',
+      again:'권한이 있으면 다시 복사 가능',
+      steps:['Google AI Studio에 로그인해 Dashboard → API Keys를 엽니다.',
+        '기존 키가 있으면 사용할 프로젝트를 확인하고 키를 복사합니다.',
+        '키가 없으면 Create API key를 누르고 사용할 프로젝트를 선택한 뒤 생성합니다.',
+        '전체 키를 복사해 위의 API 키 입력칸에 붙여 넣으세요.'],
+      note:'기존 프로젝트가 보이지 않으면 Dashboard → Projects → Import projects에서 프로젝트를 불러오세요.'},
+    anthropic:{name:'Anthropic Claude',url:'https://platform.claude.com/keys/api-keys',host:'api.anthropic.com',
+      source:'Claude Console에서 키를 만든 직후 표시되는 전체 API 키를 복사하세요. 일반적인 예시는 sk-ant-로 시작합니다.',
+      skip:'Key ID, 워크스페이스 ID, 키 이름, 목록에 짧게 표시된 키',
+      steps:['Claude Console에서 Keys → API keys → Create key를 선택합니다.',
+        '연결 방식을 묻는다면 Somewhere else 또는 Continue with an API key를 선택합니다.',
+        '이름과 만료일을 설정하고 Linked account에서 본인(you), Scope에서 사용할 워크스페이스 한 곳을 선택합니다.',
+        '키를 만든 뒤 전체 키를 바로 복사하고 위의 입력칸에 붙여 넣으세요.'],
+      note:'Create key 버튼이 없거나 비활성화되어 있으면 관리자에게 키 생성 권한을 확인하세요.'},
+    xai:{name:'xAI Grok',url:'https://console.x.ai/team/default/api-keys',host:'api.x.ai',keyOnly:true,
+      source:'Create API Key 직후 표시된 비밀 키 전체를 복사하세요. 일반적인 예시는 xai-로 시작합니다.',
+      skip:'API Key ID, Team ID, 키 이름, 일부만 표시된 키',
+      steps:['Grok 개발자 콘솔에 로그인한 뒤 사용할 팀을 확인합니다.',
+        'API Keys를 열고 Create API Key를 누릅니다.',
+        '이름과 모델 접근 권한을 설정해 키를 만듭니다.',
+        '발급 직후 표시된 전체 키를 복사하고 위의 입력칸에 붙여 넣으세요.']},
+    openrouter:{name:'OpenRouter',url:'https://openrouter.ai/settings/keys',host:'openrouter.ai',keyOnly:true,
+      source:'워크스페이스에서 Create를 누른 직후 표시되는 sk-or-로 시작하는 전체 키를 복사하세요.',
+      skip:'관리용 키(Management key), 워크스페이스 ID, 키 이름, 일부만 표시된 키',
+      steps:['OpenRouter에 로그인하고 사용할 워크스페이스(예시 Default)를 선택합니다.',
+        '왼쪽 메뉴에서 API keys → Create를 누릅니다.',
+        'Name에 이름을 입력하고 개인용이면 Owner에서 Me를 선택합니다. 필요한 경우 만료일과 사용 한도를 설정합니다.',
+        'Create를 누르고 전체 키를 바로 복사해 위의 입력칸에 붙여 넣으세요.']},
+    custom:{name:'사용자 지정 API',again:'발급처마다 다름',
+      source:'제공사가 API 호출용으로 발급한 전체 비밀 키 한 줄을 입력하세요. 먼저 고급 설정에서 제공사 주소를 확인하세요.',
+      skip:'키 이름, Tracking ID, 모델 ID, URL, Bearer 문구, 따옴표',
+      steps:['사용할 제공사의 공식 개발자 콘솔에서 API Keys 또는 인증 설정을 엽니다.',
+        '이미지 입력 권한이 있는 API 키를 만들고 전체 값을 안전하게 보관합니다.',
+        '고급 설정에 제공사가 안내한 요청 주소와 모델 ID를 넣고, 발급한 키를 위의 입력칸에 붙여 넣으세요.'],
+      note:'키 재확인 가능 여부는 제공사 문서에서 확인하세요. 주소를 임의로 추측하거나 다른 서비스의 키를 보내지 마세요.'}
   };
-  let fixedTip=false;
-  function showTip(visible) {
-    $("keyTip").hidden=!visible;
-    if(visible)$("keyTip").classList.toggle("above",($("tipHost").getBoundingClientRect?.().top||0)>($("keyTip").offsetHeight||175)+20);
-    $("how").setAttribute("aria-expanded",String(visible));
+  let keyRequest=null,needsAddress=false;
+  function syncKeyControls(){
+   const provider=$('provider').value;
+   const busy=loading||running||inDemo();
+   $('key').disabled=busy||needsAddress;
+   $('testKey').disabled=busy||!!keyRequest||provider==='local'||needsAddress||
+    !$('key').value.trim()||!!LogAI.keyProblem(provider,$('key').value)||
+    provider==='custom'&&$('probeURL').getAttribute('aria-invalid')==='true';
   }
-  function closeTip(){fixedTip=false;showTip(false);}
-  $("tipHost").addEventListener("mouseenter",()=>showTip(true));
-  $("tipHost").addEventListener("mouseleave",()=>{if(!fixedTip)showTip(false);});
-  $("how").addEventListener("focus",()=>showTip(true));
-  $("how").addEventListener("blur",closeTip);
-  $("how").onclick=()=>{fixedTip=!fixedTip;showTip(fixedTip);};
-  document.addEventListener("keydown",event=>{if(event.key==="Escape")closeTip();});
-  document.addEventListener("pointerdown",event=>{if(!$("tipHost").contains(event.target))closeTip();});
-  function clearApiKey(){$("key").value="";$("clearKey").hidden=true;}
-  $("key").oninput=()=>{$("clearKey").hidden=!$("key").value;};
-  $("clearKey").onclick=()=>{clearApiKey();$("key").focus();};
-  window.addEventListener("pagehide",clearApiKey);
-  $("provider").value="local";
+  function showTip(visible){
+   $('keyTip').hidden=!visible;
+   $('how').setAttribute('aria-expanded',String(visible));
+  }
+  $('how').onclick=()=>showTip($('keyTip').hidden);
+  $('pdfAI').addEventListener('keydown',event=>{
+   if(event.key==='Escape'&&!$('keyTip').hidden){showTip(false);$('how').focus()}
+  });
+  function setTest(state,message){
+   const out=$('testResult');
+   out.dataset.state=state;out.textContent=message;
+   $('testKey').setAttribute('aria-busy',String(state==='loading'));
+  }
+  function resetProbe(){
+   if(keyRequest){keyRequest.abort();keyRequest=null}
+   setTest('idle','');
+   const provider=$('provider').value,custom=provider==='custom';
+   const raw=$('key').value,local=custom&&!$('probeURL').value.trim();
+   const issue=raw?LogAI.keyProblem(provider,raw):'';
+   $('keyAlert').hidden=!issue;$('keyAlert').textContent=issue;
+   $('key').setAttribute('aria-invalid',String(!!issue));
+   $('clearKey').hidden=!raw;
+   $('testKey').textContent=local?'입력 형식 확인':'API 연결 테스트';
+   syncKeyControls();
+   $('modelBadge').textContent=$('model').value.trim()?'모델 직접 지정':custom?'요청 주소 · 모델 ID':'기본 모델 · '+(LogAI.defaults[provider]||'');
+  }
+  function clearApiKey(){
+   $('key').value='';resetProbe();
+  }
+  function updateEndpoint(){
+   const provider=$('provider').value,custom=provider==='custom',svc=services[provider];
+   let destination='',error='';
+   if(custom){
+    const endpoint=$('endpoint').value.trim(),probe=$('probeURL').value.trim();
+    try{destination=new URL(LogAI.customURL(endpoint)).origin}catch{}
+    $('endpoint').setAttribute('aria-invalid',String(!!endpoint&&!destination));
+    if(destination&&probe)try{LogAI.modelListURL(endpoint,probe)}catch(err){error=err.message}
+    $('probeURL').setAttribute('aria-invalid',String(!!error));
+    $('testHint').textContent=!destination?'고급 설정에서 손글씨 인식 요청 주소를 입력하세요.':error||
+      (probe?'입력한 키로 '+destination+'의 모델 목록만 조회합니다. PDF와 쪽 이미지는 보내지 않습니다.':'외부 전송 없이 입력 형식만 확인합니다. 실제 연결을 확인하려면 모델 목록 주소를 입력하세요.');
+   }else if(provider!=='local'){
+    $('testHint').textContent='버튼을 누르면 입력한 키로 '+svc.host+'에서 '+(svc.keyOnly?'키 상태':'모델 정보')+'만 조회합니다. PDF와 쪽 이미지는 보내지 않으며 손글씨 인식도 실행하지 않습니다.';
+   }
+   needsAddress=custom&&!destination;
+   $('key').placeholder=custom&&!destination?'주소 설정 후 키 입력':provider==='openai'?'Secret key 전체 붙여넣기':'발급된 전체 키 붙여넣기';
+   clearApiKey();
+  }
+  async function testConnection(){
+   if(keyRequest||$('testKey').disabled||$('provider').value==='local'||$('key').disabled)return;
+   const provider=$('provider').value,raw=$('key').value.trim(),url=$('probeURL').value.trim();
+   const req=new AbortController();keyRequest=req;
+   const timeout=setTimeout(()=>req.abort(),15000);
+   $('testKey').disabled=true;
+   try{
+    const issue=LogAI.keyProblem(provider,raw);
+    if(issue)throw new Error(issue);
+    const config=LogAI.configure(provider,raw,$('model').value,$('endpoint').value.trim());
+    if(provider==='custom'&&!url){
+      setTest('local','입력 형식 확인 완료 · 키 인증과 연결은 확인하지 않았습니다.');
+      return;
+    }
+    setTest('loading','연결 확인 중…');
+    const message=await LogAI.probe(config,raw,url,req.signal);
+    if(req!==keyRequest)return;
+    if(req.signal.aborted)throw new Error('조회 시간이 초과됐습니다. 잠시 후 다시 시도하세요.');
+    setTest('success','연결 성공 · '+message);
+   }catch(err){
+    if(req===keyRequest){
+      setTest('error','확인 필요 · '+err.message);
+    }
+   }finally{
+    clearTimeout(timeout);
+    if(req===keyRequest){keyRequest=null;syncKeyControls()}
+   }
+  }
+  $('testKey').onclick=testConnection;
   function configure(){
-    const choice=$("provider").value,service=services[choice],local=choice==="local",custom=choice==="custom";
-    clearApiKey();closeTip();$("model").value="";$("endpoint").value="";
-    $("apiBox").hidden=$("apiTools").hidden=local;
-    $("selectRow").classList.toggle("external",!local);
-    $("advanced").open=custom;
-    $("customURL").hidden=!custom;
-    $("model").placeholder=LogAI.defaults[choice]||"이미지 입력을 지원하는 모델 ID";
-    $("modelHint").textContent=custom?"제공사의 정확한 모델 ID를 입력하세요.":"비워 두면 기본 모델을 사용합니다. 계정에서 이용할 수 없을 때만 변경하세요.";
-    $("tipTitle").textContent=service.name+" API 키 확인방법";
-    $("tipPath").textContent=service.path||"";
-    $("tipNote").textContent=service.note||"발급 화면을 닫아 전체 키가 보이지 않으면 새 키를 만드세요.";
-    $("issueKey").hidden=!service.url;
-    if(service.url)$("issueKey").href=service.url;else $("issueKey").removeAttribute("href");
-    $("usage").classList.toggle("external",!local);
-    $("usage").textContent=local?"PDF는 이 기기에서만 처리합니다. 첫 인식 시 한국어 인식 파일 약 11 MB를 내려받습니다.":
-      "인식 시작 시 "+(custom?"입력한 주소":choice==="openrouter"?"OpenRouter와 해당 모델 제공사":service.name)+"로 대상 쪽의 이미지를 전송합니다. 사용료가 발생할 수 있습니다.";
-    $("key").placeholder=custom?"주소 설정 후 키 입력":"개인 키 입력 · 저장 안 함";
+   const choice=$('provider').value,service=services[choice],local=choice==='local',custom=choice==='custom';
+   showTip(false);$('endpoint').value='';$('probeURL').value='';$('model').value='';
+   $('apiBox').hidden=$('apiTools').hidden=local;
+   $('selectRow').classList.toggle('external',!local);
+   $('advanced').open=custom;$('customURL').hidden=!custom;
+   $('model').placeholder=LogAI.defaults[choice]||'이미지 입력을 지원하는 모델 ID';
+   $('modelHint').textContent=custom?'제공사의 이미지 입력용 모델 ID를 입력하세요.':'비워 두면 기본 모델을 사용합니다. 모델 ID는 손글씨 인식에 쓸 모델의 이름입니다. 이 칸에는 키를 넣지 마세요.';
+   $('tipTitle').textContent=service.name+' API 키 발급 방법';
+   $('tipPath').replaceChildren(...(service.steps||[]).map(step=>newElement('li',step)));
+   $('tipNote').textContent=[service.note,!service.again?onceOnly:''].filter(Boolean).join(' ');
+   $('keyAgain').textContent='기존 키 전체 재확인 · '+(service.again||'불가 (발급 시 한 번만 표시)');
+   $('keySource').textContent=service.source||'';$('keySkip').textContent=service.skip||'';
+   $('issueKey').hidden=!service.url;
+   if(service.url){
+    $('issueKey').href=service.url;
+    $('issueKey').textContent=service.name+' API 키 관리 ↗';
+   }else $('issueKey').removeAttribute('href');
+   const dest=custom?'고급 설정에 입력한 주소':choice==='openrouter'?'OpenRouter와 해당 모델 제공사':service.name;
+   $('usage').classList.toggle('external',!local);
+   $('usage').textContent=local?'PDF는 이 기기에서만 처리합니다. 첫 인식 시 한국어 인식 파일 약 11 MB를 내려받습니다. 외부 AI를 선택하면 키 발급 방법과 연결 테스트가 표시됩니다.':
+     '인식 시작 후 전송을 승인하면 선택한 쪽의 이미지가 '+dest+'에 전달됩니다. API 이용료가 발생할 수 있습니다.';
+   $('privacy').hidden=local;
+   updateEndpoint();
   }
-  $("provider").onchange=()=>{configure();info("");buttons();};
-  $("endpoint").oninput=clearApiKey;
+  $('provider').onchange=()=>{configure();info('');buttons()};
+  $('endpoint').oninput=$('probeURL').oninput=updateEndpoint;
+  $('key').oninput=$('model').oninput=()=>{resetProbe()};
+  $('clearKey').onclick=()=>{clearApiKey();$('key').focus()};
+  window.addEventListener('pagehide',clearApiKey);
+
+  // 안내 링크는 제공사만 선택한다. 주소나 키를 URL로 받지 않으며 인식을 실행하지 않는다.
+  const guide=window.location?.hash==='#pdfAI'?new URLSearchParams(window.location.search).get('guide'):'';
+  const helpOpen=['openai','gemini','anthropic','xai','openrouter','custom'].includes(guide);
+  $('provider').value=helpOpen?guide:'local';
   configure();
+  if(helpOpen)showTip(true);
   function authorize(queue,provider,key,model,endpoint,replace) {
     if(provider==="local")return !replace||window.confirm("이 쪽을 기기에서 다시 인식하면 기존 수정 결과를 대체합니다. 계속할까요?");
-    if(!key){info("선택한 AI 서비스의 API 키를 입력해 주세요.");$("key").focus();return false;}
+    const issue=LogAI.keyProblem(provider,key);
+    if(issue){info(issue);$("key").focus();return false;}
     let target;
-    try{target=LogAI.destination({provider,model,endpoint});}
+    try{target=LogAI.configure(provider,key,model,endpoint).url;}
     catch(error){$("advanced").open=true;info(error.message);return false;}
-    if((key.length>=8&&(target.includes(key)||model.includes(key)))||/^(sk-|AIza|xai-)/.test(model)){info("API 키는 키 입력란에만 입력해 주세요.");return false;}
     const destination=provider==="custom"?target:new URL(target).hostname;
     const note=provider==="openrouter"?"모델 제공사에도 이미지가 전달됩니다. ":provider==="custom"?"주소와 키 발급처가 일치하는지 확인하세요. ":"";
     return window.confirm(services[provider].name+"로 "+queue.length+"쪽의 이미지와 API 키를 보낼까요?\n\n전송 주소  "+destination+"\n사용 모델  "+model+"\n\n"+note+"외부 전송이 허용된 문서만 사용하세요. API 이용료가 발생할 수 있습니다."+(replace?"\n다시 인식하면 이 쪽의 기존 수정 결과가 바뀝니다.":""));
@@ -221,7 +343,8 @@
     const done=processable.filter(p=>p.status==="done").length;
     const review=pages.filter(activeIssues).length;
     const busy=running||loading;
-    for(const id of ["pick","files","demo","reset","provider","key","clearKey","endpoint","model","baseNo","baseName"])$(id).disabled=busy||inDemo();
+    for(const id of ["pick","files","demo","reset","provider","clearKey","endpoint","probeURL","model","baseNo","baseName"])$(id).disabled=busy||inDemo();
+    syncKeyControls();
     $("exitDemo").disabled=busy;$("tryLocal").disabled=busy;
     $("manual").disabled=busy;$("reread").disabled=busy;
     $("progress").hidden=!pages.length;
