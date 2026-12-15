@@ -248,6 +248,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 </div>
 <input id="book" type="file" accept=".xlsx" hidden><input type="file" hidden multiple id="second" accept=".zip,.json,.jpg,.jpeg,.png,.webp,.bmp,.jfif"><input id="secondFolder" type="file" webkitdirectory multiple hidden>
 <p class="hint">다른 날에 3차만 진행해도 됩니다. 2차 ZIP을 그대로 올리면 원본과 파일 내용이 같은지 확인하고 사람별 색상 기록도 불러옵니다. 확정본은 촬영일별로 나뉩니다. 보류한 사진은 검토용 엑셀에만 표시하며 인원에 합산하지 않습니다.</p>
+<div class="notice"><b>야간 자동 입력</b>　야간이 확정되면 해당 팀 시트의 철야 아래에 야간 사진 칸과 인원 칸을 만듭니다. 기존 74~89행에 자료가 있으면 보존합니다. 야간 합계는 ‘증빙 인원’ 시트에서 확인하세요. 갑지 수식은 유지됩니다.</div>
 <div id="secondMessages" role="status"></div>
 <div id="linkArea"></div>
 <div class="row runbar"><p class="fine">3차는 AI 판독 없이 파일명과 분류기록으로 처리합니다.</p><button class="primary" id="build" disabled><svg><use href="#play-ic"/></svg>3차 엑셀 작성</button></div>
@@ -256,7 +257,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <section id="outputResult"><div class="row sectionHead"><h2><span>제6부</span>3차 결과 <small>엑셀 작성</small></h2><div class="flex"><label class="check"><input type="checkbox" id="issues2">검토·오류만</label><button id="log" disabled>작업기록 CSV</button><button id="download" class="outline" disabled><svg><use href="#download-ic"/></svg>결과 일괄 다운로드</button></div></div>
 <div class="panel"><div id="questions"></div><div id="metric"></div><div id="daily"></div>
 <div id="ledger" class="scroll"></div>
-<p class="fine bottom">평일 REV1 전용입니다. 돌관비 주간은 증빙에서 제외합니다. 원본에 칸이 없거나 수식·표기가 맞지 않는 경우와 휴일 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
+<p class="fine bottom">평일 REV1 전용입니다. 돌관비 주간은 증빙에서 제외합니다. 팀 시트에 넣을 수 없는 직종, 원본과 수식·표기가 맞지 않는 경우, 같은 칸의 추가 사진과 휴일 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
 </div></section>
 <footer>© 2026 기록관리도구R / 류제원 · 출처 표기 시 공유 가능</footer>
 </main>
@@ -1363,6 +1364,17 @@ https://github.com/nodeca/pako/blob/main/LICENSE
           }
         }
       }
+      team.night=Object.create(null);
+      const freeBottom=![...merges].some(s=>Number(s.match(/\d+$/)?.[0])>73)&&
+        ![...cells].some(([key,c])=>Number(key.match(/\d+$/)?.[0])>=74&&c.children.length);
+      if(freeBottom&&/!\$A\$1:\$(?:P|AF|AV)\$73$/.test(printArea.get(si)||'')){
+        for(const [left,right,endLeft,endRight,jobCol,n] of blocks){
+          const job=val(jobCol+'25');
+          if(!job||team.trades.filter(t=>t===job).length!==1||!merges.has(left+'58:'+right+'72')||!merges.has(endLeft+'58:'+endRight+'72'))continue;
+          for(const [dir,a,b] of [['출근',left,right],['퇴근',endLeft,endRight]])
+            team.night[job+'|야간|'+dir]={slot:a+'74:'+b+'88',cell:n+'89',write:true,warning:[],extended:true};
+        }
+      }
       const count = Object.keys(team.slots).length;
       if (count) { teams[name] = team; quantity += count; }
     }
@@ -2193,6 +2205,75 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     zip.file(path,serialize(doc));
   }
 
+  // REV1의 철야 사진과 수식을 보존하고, 확정된 야간 사진이 있을 때만 같은 팀 시트 하단을 확장한다.
+  function nightBlock(doc,book,si,pics,values){
+    const photos=pics.filter(p=>p.shift==='야간'&&p.target!=='추가 증빙');
+    if(!photos.length)return;
+    const first=photos[0],problem=(msg,it=first)=>fail(msg,{uid:it.id});
+    const data=tags(doc,'sheetData')[0],merges=tags(doc,'mergeCells')[0],dimension=tags(doc,'dimension')[0];
+    const area=tags(book,'definedName').find(d=>attr(d,'name')==='_xlnm.Print_Area'&&+attr(d,'localSheetId')===si);
+    if(!data||!merges||!area||!dimension||tags(doc,'sheetProtection').length)problem('야간 사진대지를 추가할 수 없는 시트입니다.');
+    const blocks=[['A','H','I','P','G','O','E','M'],['Q','X','Y','AF','W','AE','U','AC'],['AG','AN','AO','AV','AM','AU','AK','AS']];
+    const widths=['P','AF','AV'],range=area.textContent.match(/!\$A\$1:\$(P|AF|AV)\$73$/);
+    if(!range)problem('기존 인쇄 범위 확인 필요');
+    const rows=new Map(tags(data,'row').map(r=>[Number(attr(r,'r')),r]));
+    const refs=tags(merges,'mergeCell').map(c=>attr(c,'ref'));
+    const refSet=new Set(refs);
+    const ext=blocks.filter(([l,r,a,b])=>refSet.has(l+'58:'+r+'72')&&refSet.has(a+'58:'+b+'72'));
+    if(!ext.length||ext.some((v,i)=>v!==blocks[i]))problem('야간 구역의 원본 병합을 확인하세요.');
+    if([...rows.keys()].some(n=>n>89)||refs.some(s=>+s.match(/\d+$/)?.[0]>73))problem('기존 하단 구역 보호');
+    for(const [n,row] of rows)if(n>=74){
+      if(tags(row,'c').some(c=>c.children.length||attr(c,'t')&&!['n'].includes(attr(c,'t'))))problem('기존 하단 입력값 보호');
+    }
+    let last=widths.indexOf(range[1]);
+    for(const it of photos){
+      const g=ext.findIndex(b=>it.data_cell===it.target+'!'+b[4]+'89'),b=ext[g],i=it.side==='출근'?0:2;
+      if(g<0||it.slot!==b[i]+'74:'+b[i+1]+'88'||values[b[4]+'89']!==it.approved)problem('야간 사진 위치와 인원 칸 불일치',it);
+      last=Math.max(last,g);
+    }
+    for(const [n,row] of rows)if(n>=74)row.remove();
+    const labels=new Map();
+    const plain=(k,t)=>labels.set(k,{t}), formula=(k,f,t,num=false)=>labels.set(k,{f,t,num});
+    for(let i=0;i<ext.length;i++){
+      const [l,,a,,qty,end,job,endJob]=ext[i];
+      for(const k of [l,a])plain(k,'구분');
+      for(const k of [['B','J'],['R','Z'],['AH','AP']][i])plain(k,first.dayType);
+      for(const k of [['C','K'],['S','AA'],['AI','AQ']][i]){
+        if(k==='C')plain(k,'야간');else formula(k,'$C$89','야간');
+      }
+      for(const k of [['F','N'],['V','AD'],['AL','AT']][i])plain(k,'인원');
+      const trade=photos.find(p=>p.data_cell.endsWith('!'+qty+'89'))?.trade||first.nightTrades?.[i]||'';
+      formula(job,'$'+job+'$25',trade);formula(endJob,'$'+job+'$25',trade);
+      formula(end,qty+'89',values[qty+'89']??0,true);
+    }
+    for(let n=58;n<=73;n++){
+      const basis=rows.get(n);if(!basis)problem('기존 사진 행을 찾지 못했습니다.');
+      const attrs={r:n+16};
+      for(const k of ['s','spans','ht','customHeight','customFormat','thickBot','thickTop'])if(attr(basis,k))attrs[k]=attr(basis,k);
+      const row=add(data,'row',attrs);
+      for(const original of tags(basis,'c')){
+        const key=attr(original,'r').replace(/\d+$/,'');
+        const c=add(row,'c',{r:key+(n+16),s:attr(original,'s','0')});
+        const label=n===73&&labels.get(key);
+        if(!label)continue;
+        if(label.f){
+          if(!label.num)c.setAttribute('t','str');
+          add(c,'f').textContent=label.f;add(c,'v').textContent=String(label.t);
+        }else{
+          c.setAttribute('t','inlineStr');add(add(c,'is'),'t').textContent=label.t;
+        }
+      }
+    }
+    for(const s of refs)if(/^[A-Z]+(?:58|73):[A-Z]+(?:72|73)$/.test(s)){
+      add(merges,'mergeCell',{ref:s.replace(/\d+/g,n=>String(+n+16))});
+    }
+    merges.setAttribute('count',String(tags(merges,'mergeCell').length));
+    dimension.setAttribute('ref',attr(dimension,'ref').replace(/\d+$/,'89'));
+    area.textContent=area.textContent.slice(0,-range[0].length)+'!$A$1:$'+widths[last]+'$89';
+    const setup=tags(doc,'pageSetup')[0];
+    if(setup){setup.setAttribute('fitToHeight','1');setup.setAttribute('fitToWidth','0');setup.setAttribute('scale','23')}
+    for(const lines of tags(doc,'colBreaks'))for(const br of tags(lines,'brk'))if(attr(br,'max')==='72')br.setAttribute('max','88');
+  }
   async function exportBook(templateFile,items,options={}) {
     if(!window.JSZip)fail('엑셀 압축 모듈을 불러오지 못했습니다.');
     const [maxW,maxH]=[options.width_mm,options.height_mm].map(v=>Math.round(Number(v||0)*MM));
@@ -2249,6 +2330,10 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
       const path=paths.get(name),data=grouped.get(name),changes=updates.get(name);
       if (!path||!zip.file(path)) fail('시트를 찾지 못했습니다. '+name,data?{uid:data[0].id}:{addr:name+'!'+Object.keys(changes)[0]});
       const doc=await read(zip,path);
+      if(data&&originalNames.has(name)&&data.some(i=>i.shift==='야간')){
+        try{nightBlock(doc,wb,[...originalNames].indexOf(name),data,changes||{})}
+        catch(err){fail(err.message,{uid:err.uid||data.find(i=>i.shift==='야간').id})}
+      }
       if(changes)updateCells(doc,name,changes);
       const refreshed=originalNames.has(name) && refreshCache(doc,name,updates);
       if(data)await place(zip,doc,path,data,content,++index,maxW,maxH);
@@ -2311,7 +2396,7 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
         if (it.target==='추가 증빙') continue;
         const ref=String(it.data_cell||''), cut=ref.lastIndexOf('!');
         const sheet=ref.slice(0,cut), cell=normalize(ref.slice(cut+1));
-        if (cut<=0 || sheet!==it.target || sheet==='갑지' || !/^(G|W|AM)(25|41|57|73)$/.test(cell)) {
+        if (cut<=0 || sheet!==it.target || sheet==='갑지' || !(it.shift==='야간'?/^(G|W|AM)89$/:/^(G|W|AM)(25|41|57|73)$/).test(cell)) {
           reset(it,'데이터 입력','양식의 인원 입력 위치를 확인해 주세요. '+ref);
           invalid=true;
           break;
@@ -2730,7 +2815,7 @@ async function arrange(plans,settings,progress){
       const image=await Vision.jpeg(file,1800);
       d.counts.forEach(([trade,n],i)=>{
         const cost=red.includes(trade)?'안전강화비':'돌관비',excluded=cost==='돌관비'&&d.shift==='주간';
-        const info=team.slots[[trade,d.shift,d.side].join('|')];
+        const slotId=[trade,d.shift,d.side].join('|'),info=team.slots[slotId]||team.night?.[slotId];
         let note=[p.chatline?'사진 '+p.chatline+'행'+(p.reportLine?' · '+(p.reportPos||'뒤')+' 설명 '+p.reportLine+'행':''):'',p.reportBasis||'',p.reportMode==='관리자 지정'?'근무 직접 지정':'',p.autoShift&&p.reportMode==='카톡'?'사진 시각으로 구분':'',p.exitStart?d.shift+' 퇴근 '+windowText(p.exitStart,p.targetTime):p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
         if(excluded)note.push('돌관비 주간 증빙 제외');
         else {
@@ -2738,14 +2823,15 @@ async function arrange(plans,settings,progress){
           const holiday=d.dayType==='휴일';
           if(info?.write&&!info.warning.length&&!holiday&&!used.has(k)){
             target=d.team;slot=info.slot;data_cell=d.team+'!'+info.cell;used.add(k);
+            if(info.extended)note.push('팀 시트 야간 구역 자동 작성 · 갑지 제외, 증빙 인원에 반영');
             note.push(...info.warning);
           }else{
             target='추가 증빙';
-            note.push(holiday?'휴일 촬영 · 평일 양식 구분 보호':!info?'원본에 해당 직종·시간대 칸 없음':info.warning.length?info.warning.join(' · '):'원본 칸에 복수 사진');
+            note.push(holiday?'휴일 촬영 · 평일 양식 구분 보호':!info?(d.shift==='야간'?'야간 구역 추가 불가 또는 해당 직종 미배치':'원본에 해당 직종·시간대 칸 없음'):info.warning.length?info.warning.join(' · '):'원본 칸에 복수 사진');
           }
         }
         const it={...p,...d,...image,status:'확정',label:[trade,d.shift,d.side].join(' · '),trade,cost,copy:!!i,
-          target,slot,data_cell,actual:target?file.name:'',approved:null,note:note.join(' / ')};
+          target,slot,data_cell,nightTrades:info?.extended?team.trades:null,actual:target?file.name:'',approved:null,note:note.join(' / ')};
         items.push(it);
         if(!target)return;
         const k=keyOf(d.day,d.team,trade,d.shift);
@@ -4053,9 +4139,11 @@ function sheetHint(sheet,records){
  const data=state.templates?.teams?.[sheet];
  if(!data)return '';
  const notes=[];
- if(records.some(p=>p.shift==='야간')&&!Object.keys(data.slots).some(key=>key.includes('|야간|')))notes.push('원본에 야간 칸 없음');
+ const night=records.some(p=>p.shift==='야간');
+ const nightHint=night?(Object.keys(data.night||{}).length?' · 야간 확정 시 팀 시트 74~89행 자동 작성':' · 야간 원본 하단 보호 → 추가 증빙'):'';
+ if(records.every(p=>p.shift==='야간'))return nightHint;
  if(data.warnings.includes('갑지와 사진대지 직종 불일치'))notes.push('갑지와 사진대지의 직종 연결 불일치');
- return notes.length?' · '+notes.join(' / ')+' → 해당 확정 건은 추가 증빙에 기록':'';
+ return nightHint+(notes.length?' · '+notes.join(' / ')+' → 연결이 다른 기존 칸은 추가 증빙에 기록':'');
 }
 function bindSecond(){
  const area=$('linkArea'),notice=$('secondMessages');
