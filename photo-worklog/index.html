@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-drfh3tDylyWE5Mgt+mCD17fNria3jxpRXcQOkhGpeWM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xq3I1Lkj2wNiFdAZNQFKeU93K5paEjVGbhEY6BTL3aY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -51,12 +51,12 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 .clockPanel:last-child h3{background:#edf3fa;color:#234c72}
 .clockPanel h3 small{font-size:.82rem;font-weight:550;color:inherit}.clockPanel .clockRow{display:grid;grid-template-columns:1fr 1.34fr 1.28fr;align-items:center;gap:9px;padding:7px 13px;border-top:1px solid #e7eee9}
 .clockRow input{width:100%;max-width:146px;font-size:.9rem;padding:6px 8px;min-height:35px}
-.endClock{position:relative;display:grid;min-width:0;max-width:146px}
-.endClock .clockText{position:absolute;inset:1px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#fff;border-radius:6px;pointer-events:none;font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
-.endClock:focus-within .clockText,.endClock .clockText:empty{display:none}
-.endClock svg{width:16px;height:16px}
-@media(max-width:420px){.endClock .clockText{font-size:13px;padding:0 3px}.endClock svg{width:13px;height:13px}}
-@media(max-width:355px){.endClock svg{display:none}}
+.clockField{position:relative;display:grid;min-width:0;max-width:146px}
+.clockField .clockText{position:absolute;inset:1px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;background:#fff;border-radius:6px;pointer-events:none;font-size:.9rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clockField:focus-within .clockText,.clockField .clockText:empty{display:none}
+.clockField svg{width:16px;height:16px}
+@media(max-width:420px){.clockField .clockText{font-size:13px;padding:0 3px}.clockField svg{width:13px;height:13px}}
+@media(max-width:355px){.clockField svg{display:none}}
 .clockRow label{white-space:nowrap}.clockRow output{font-size:.86rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--accent)}
 .clockRow output.unset{font-size:.82rem;color:#906021}.clockRow.labels{font-size:.79rem;font-weight:650;color:var(--muted);background:#fafbf9}
 .reportGuide{margin:10px 0 14px}.reportGuide p{margin:4px 0 0;font-size:.9rem;color:var(--ink);font-weight:400}
@@ -189,7 +189,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 #run .reportGuide>div{flex:1 1 560px}
 #overlaps{margin-top:12px;padding:12px 14px;border-radius:8px;background:#fff7e9;color:#764613;font-size:.87rem}
 #overlaps .flex{gap:6px 18px;margin-top:6px}
-#overlaps button{border-color:#ebd1aa;color:inherit;background:#fffdf8;font-weight:550;font-size:.84rem;text-align:left}
+#overlaps button{border-color:#ebd1aa;color:inherit;background:#fffdf8;font-weight:550;font-size:.84rem;text-align:left;max-width:100%;word-break:keep-all;flex-wrap:wrap}
 #overlaps button:hover{background:#fff0d1}
 #overlaps b,.clockTry{font-variant-numeric:tabular-nums}
 
@@ -252,7 +252,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="detailsBody">
 <div class="row clockIntro"><p>발신자별 고정 팀을 적용하고, <b>사진에 찍힌 시각</b>으로 출퇴근을 구분합니다. 카톡 전송 시각과 원본 파일명의 시각은 무시합니다. 인정 범위가 겹칠 때만 같은 발신자의 카톡 본문을 확인합니다.</p></div>
 <div id="timeRows" class="timePanels"></div>
-<p class="fine">출근과 퇴근 모두 기준 시각 <b>앞뒤 30분</b>까지 인정합니다. 철야 출근·퇴근 시각은 직접 설정하세요.</p>
+<p class="fine">출근과 퇴근 모두 기준 시각 <b>앞뒤 30분</b>까지 인정합니다. 각 시각은 현장 기준에 맞게 수정할 수 있습니다.</p>
 <div id="overlaps" hidden></div>
 <div class="clockTry">
 <div class="row"><b>출퇴근 판정 미리보기</b><div class="flex"><button type="button" class="small" data-scene="0">04:30 조출 시작</button><button type="button" class="small" data-scene="1">06:30 조출 종료</button><button type="button" class="small" data-scene="2">06:30 주간 시작</button></div></div>
@@ -272,14 +272,14 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <label>주간<input id="kw1" maxlength="200" value="주간" placeholder="주간"></label>
 <label>연장<input id="kw2" maxlength="200" value="연장" placeholder="연장, 잔업"></label>
 <label>야간<input id="kw3" maxlength="200" value="야간" placeholder="야간"></label>
-<label>철야 <small>직접 추가</small><input id="kw4" maxlength="200" placeholder="기본 미사용"></label>
+<label>철야<input id="kw4" maxlength="200" value="철야" placeholder="철야"></label>
 </div>
 <div class="kwHeader"><b>기준 2 · 시작과 종료</b><button class="small" id="addFinish" type="button">종료에 ‘마감’ 추가</button></div>
 <div class="kwGrid kwSide">
 <label>시작 <small>출근으로 분류</small><input id="kw5" maxlength="200" value="시작" placeholder="시작, 출근"></label>
 <label>종료 <small>퇴근으로 분류</small><input id="kw6" maxlength="200" value="종료" placeholder="종료, 마감, 퇴근"></label>
 </div>
-<p class="fine">기본 근무명은 조출·주간·연장·야간입니다. 근무명만 있거나 시작·종료만 있으면 적용하지 않습니다. 철야 등 현장 표현은 위 칸에 추가하세요.</p>
+<p class="fine">기본 근무명은 조출·주간·연장·야간·철야입니다. 근무명만 있거나 시작·종료만 있으면 적용하지 않습니다.</p>
 <div id="keywordWarn" class="error" role="alert" hidden></div></div></div></details>
 <details id="dayPolicy"><summary><svg><use href="#calendar-ic"/></svg>평일·휴일 구분 <span class="tag" id="calendarTag">2024~2030년 자동</span></summary>
 <div class="detailsBody">
@@ -657,7 +657,7 @@ function bodyResolver(rows,settings) {
 /* 한 건의 카톡 보고에서 지정한 근무명과 시작·종료만 판정한다. 날짜는 촬영일과의 대조에만 사용한다. */
 (function(){
  'use strict';
- const base=Object.freeze({조출:'조출',주간:'주간',연장:'연장',야간:'야간',철야:'',시작:'시작',종료:'종료'});
+ const base=Object.freeze({조출:'조출',주간:'주간',연장:'연장',야간:'야간',철야:'철야',시작:'시작',종료:'종료'});
  const labels=Object.keys(base),directions={시작:'출근',종료:'퇴근'};
  const clean=t=>String(t??'').normalize('NFC').replace(/[\u200b-\u200f\ufeff]/g,'').trim();
  function normalize(values=base){
@@ -2485,8 +2485,9 @@ function garment(p,m,tag) {
 // 전송 시각과 원본명은 출퇴근 판정에 사용하지 않는다.
 const CLOCK_MARGIN=30;
 const clockLimit='±'+CLOCK_MARGIN+'분';
-const startDefaults={'조출':'04:30','주간':'06:30','연장':'16:30','야간':'18:30'};
-const endDefaults={'조출':'06:30','주간':'16:30','연장':'18:30','야간':'22:30'};
+const startDefaults={'조출':'04:30','주간':'06:30','연장':'16:30','야간':'17:00','철야':'17:00'};
+const endDefaults={'조출':'06:30','주간':'16:30','연장':'18:30','야간':'18:30','철야':'05:30'};
+const defaultAt=(shift,side)=>(side==='출근'?startDefaults:endDefaults)[shift]||'';
 function koreanClock(at){
  if(!hhmm(at))return '';
  const hour=Number(at.slice(0,2));
@@ -3062,24 +3063,15 @@ function outputScope(plans,photos=[]){
       {sender:'김예시',team:'소방2(예시설비)',blue:'배관공',red:'유도원'}
     ];
     // 예시를 실행해도 실제 사용자가 지정한 기준은 예시 종료 후 복원한다.
-    const ranges=[
-      {shift:'조출',side:'출근',at:'04:30'},
-      {shift:'주간',side:'출근',at:'06:30'},
-      {shift:'연장',side:'출근',at:'16:30'},
-      {shift:'야간',side:'출근',at:'18:30'},
-      {shift:'조출',side:'퇴근',at:endDefaults.조출},
-      {shift:'주간',side:'퇴근',at:endDefaults.주간},
-      {shift:'연장',side:'퇴근',at:endDefaults.연장},
-      {shift:'야간',side:'퇴근',at:endDefaults.야간}
-    ];
+    const ranges=timeList.map(({shift,side})=>({shift,side,at:defaultAt(shift,side)}));
     // 이 예시의 파일명 시각은 묶음 전송 시각입니다. 시간 판정은 개별 사진 속 시각을 따릅니다.
     const bundle='KakaoTalk_20261215_184217381';
     const specs=[
       [1,'2026-12-25','04:30',0,'KakaoTalk_20261226_043210432.png',['파랑','검정']],
-      [1,'2026-12-25','06:30',4,'KakaoTalk_20261226_063212345.png',['검정','파랑']],
+      [1,'2026-12-25','06:30',5,'KakaoTalk_20261226_063212345.png',['검정','파랑']],
       [0,'2026-12-15','04:30',0,'KakaoTalk_20261215_043217381.png',['파랑','노랑','검정']],
-      [0,'2026-12-15','18:30',6,bundle+'.png',['빨강']],
-      [0,'2026-12-15','16:30',5,bundle+'_01.png',['노랑']],
+      [0,'2026-12-15','18:30',7,bundle+'.png',['빨강']],
+      [0,'2026-12-15','16:30',6,bundle+'_01.png',['노랑']],
       [1,'2026-12-15','04:32',0,'KakaoTalk_20261215_043431542.png',['파랑','파랑']]
     ];
     const photos=[],readings={},sources={};
@@ -3157,12 +3149,12 @@ function timeSet(values=[],legacy=false){
  '<div class="clockRow labels"><span>근무 구분</span><span>기준 시각</span><span>촬영 인정 범위</span></div>'+
  shifts.map((shift,j)=>{
   const value=values.find(r=>r.shift===shift&&r.side===side),id='timePoint'+i+'_'+j;
-  const preset=(side==='출근'?startDefaults:endDefaults)[shift]||'';
+  const preset=defaultAt(shift,side);
   // 이전 설정에서 비어 있던 퇴근 시각만 보완한다. 새 설정에서 직접 지운 값은 그대로 둔다.
   const at=typeof value?.at==='string'&&!(legacy&&side==='퇴근'&&value.at==='')?value.at:preset;
   const field='<input type="time" step="60" id="'+id+'" aria-label="'+shift+' '+side+' 기준 시간" value="'+esc(hhmm(at)?at:'')+'">';
   // 편집할 때는 브라우저의 시간 입력기를 그대로 사용한다.
-  const control=side==='퇴근'?'<span class="endClock">'+field+'<span class="clockText" aria-hidden="true"></span></span>':field;
+  const control='<span class="clockField">'+field+'<span class="clockText" aria-hidden="true"></span></span>';
   return '<div class="clockRow"><label for="'+id+'">'+shift+' '+side+'</label>'+control+'<output for="'+id+'"></output></div>';
  }).join('')+'</div>').join('');
 }
@@ -3480,7 +3472,7 @@ $('settings').addEventListener('input',e=>{if(e.target.closest('#rowsMap,#timeRo
 $('save').onclick=()=>{try{settings();const p=prefs();saveFile(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}),'증빙사진_기준설정.json');$('saved').textContent='설정 파일 저장 · 키 제외'}catch(e){problem(e)}};
 $('restore').onclick=()=>$('jsonIn').click();
 $('jsonIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{test(f.size<3000000,'설정 파일이 너무 큽니다.');const old=JSON.parse(await f.text());setPrefs(old);changed();$('saved').textContent='설정 불러옴';
- if((old.version??0)<5){$('times').open=true;status('기존 설정을 불러왔습니다. 조출·주간·연장·야간 퇴근 시각이 비어 있으면 기본값을 적용합니다.');toast('제1부에서 퇴근 기준 시각을 확인하세요. 직접 지정한 시각은 유지했습니다.',5000)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
+ if((old.version??0)<5){$('times').open=true;status('기존 설정을 불러왔습니다. 조출·주간·연장·야간·철야 퇴근 시각이 비어 있으면 기본값을 적용합니다.');toast('제1부에서 퇴근 기준 시각을 확인하세요. 직접 지정한 시각은 유지했습니다.',5000)}}catch{problem(Error('올바른 설정 JSON 파일을 선택하세요.'))}};
 function bindFiles(){
  $('firstImportWarnings').hidden=!state.photoWarnings.length;
  $('firstImportWarnings').textContent=state.photoWarnings.join('\n');
