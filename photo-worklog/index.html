@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-7NLKg1MLJ88IW8UVNR0iYBLxqGYSMyYGMOiEl0Vebho='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-aYlLx/T7mjaKMbnPE9AN80sFPM1YMxBltYaIvngHOvU='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -803,13 +803,19 @@ function chatBatches(messages,keywords){
     const stream=streams.get(key);
     if(msg.photoCount)stream.push({count:msg.photoCount,explicit:msg.explicitCount});
     if(!msg.body)continue;
-    const cap=chatReport(msg,keywords);
+    let cap=chatReport(msg,keywords);
+    // 장수 표시가 따로 있는 TBM 사진은 앞뒤 근무 보고에 합치지 않는다.
+    if(!cap&&/^.{0,48}(?:T[. ·-]*B[. ·-]*M|티 *비 *엠)(?: *(?:사진|실시|완료|입니다|보고))*[. !]*$/i.test(msg.body)){
+      cap={extra:true,label:'TBM',date:msg.headingDate||'',options:[]};
+    }
     if(!cap)continue;
     const entry={msg,cap,count:0,explicit:false};
     reports.push(entry);stream.push(entry);
   }
-  for(const seq of streams.values()){
-    if(!seq.some(x=>x.cap))continue;
+  for(const raw of streams.values()){
+    if(!raw.some(x=>x.cap&&!x.cap.extra))continue;
+    const separate=raw.filter(x=>!x.cap).length>=2;
+    const seq=raw.filter((x,i)=>!x.cap?.extra||separate&&(raw[i-1]?.count||raw[i+1]?.count));
     if(seq.filter(x=>x.cap).length===1){
       const entry=seq.find(x=>x.cap);
       entry.count=seq.reduce((n,x)=>n+(x.cap?0:x.count),0);
@@ -835,22 +841,22 @@ function chatBatches(messages,keywords){
       last.count+=count;last.explicit=true;
     }
   }
-  return reports;
+  return reports.filter(r=>!r.cap.extra||r.count);
 }
 // 사진 수에 맞춰 같은 본문을 여러 순번에 연결한다. 사용자 지정 빈칸과 순서는 유지한다.
 function expandReports(source,size,edited){
   const slots=[];
   if(edited)return {slots:source.map((r,i)=>({...r,pos:i+1})),expected:source.length};
-  let expected=0;
+  let expected=0,position=0;
   const single=source.length===1&&!source[0].issue;
   const ends=source.filter(x=>!x.mid),endsSize=ends.reduce((n,x)=>n+(x.count||1),0);
   const onlyEnds=ends.length<source.length&&endsSize===size&&ends.length>0;
   const marked=source.some(x=>x.count);
   const known=source.reduce((n,x)=>n+x.count,0);
-  for(const [i,entry] of source.entries()){
+  for(const entry of source){
     if(entry.mid&&(onlyEnds||marked&&!entry.count&&known===size))continue;
     const n=single&&!entry.explicit?Math.max(size,1):entry.count||1;
-    const pos=i+1;
+    const pos=entry.extra?0:++position;
     expected+=n;
     // 카톡에 잘못 적힌 큰 숫자로 배열을 만들지 않는다.
     for(let j=0;j<n&&slots.length<size;j++)slots.push({...entry,pos,sharedCount:n,sharedIndex:j+1});
@@ -867,6 +873,7 @@ function dailyEdges(reports){
   const last=reports.findLast(x=>sidesOf(x).some(o=>o.side==='퇴근'));
   return reports.map(r=>{
     if(r.issue)return r;
+    if(r.extra)return {...r,mid:true,edge:'TBM 제외'};
     if(r!==first&&r!==last)return {...r,mid:true,choose:false,options:null,edge:'중간 제외',label:r.caption||r.label};
     if(first===last)return r;
     const side=r===first?'출근':'퇴근';
@@ -881,6 +888,7 @@ function dailyEdges(reports){
 function reportedWork(messages,keywords){
   const entries=[],sets=new Map();
   for(const {msg,cap,count} of chatBatches(messages,keywords)){
+    if(cap.extra)continue;
     const options=cap.options.map(o=>({...o,label:o.shift+' '+o.side}));
     const row={sender:msg.sender,date:cap.date||'',source:msg.source,line:msg.line,count,options,issue:cap.blocked?cap.issue:'',label:options.map(o=>o.label).join(' / ')};
     const key=JSON.stringify([row.sender,row.date]);
@@ -926,6 +934,13 @@ function bodyResolver(rows,settings) {
   for(const [input,typed] of [[settings.messages,false],[settings.pasted,true]]){
    for(const {msg,cap,count,explicit} of chatBatches(input,settings.keywords)){
     const sender=labels.get(normal(msg.sender));
+    if(cap.extra){
+      const dates=sender?[...bySender.get(sender)].filter(d=>!cap.date||cap.date===d):[];
+      if(dates.length===1&&validDay(dates[0]))add(typed?pasted:reports,keyOf(sender,dates[0]),{
+        sender,typed,count,explicit:true,line:typed?null:msg.line,sourceLine:msg.line,label:'TBM',extra:true
+      });
+      continue;
+    }
     if(!sender){
       if(!cap.blocked)unused.push({sender:msg.sender,date:cap.date,label:cap.label,line:msg.line,issue:'발신자에 해당하는 사진 확인 필요'});
       continue;
@@ -951,6 +966,9 @@ function bodyResolver(rows,settings) {
     const caption=options.map(o=>o.shift+' '+o.side).join(' / ');
     add(target,id,{...ref,options,msg,key:id,caption,...(selected||{label:caption,choose:true})});
    }
+  }
+  for(const store of [pasted,reports]){
+    for(const [id,items] of store)if(items.every(x=>x.extra))store.delete(id);
   }
   const written=new Map();
   for(const item of settings.written?.values()||[]){
@@ -3100,7 +3118,7 @@ function schedule(r,ranges,resolveBody=null) {
   if(match?.typed)result.reportMode='직접 입력';
   if(!manual&&match?.label)Object.assign(result,{reportLabel:match.label,reportLine:match.line||null,
     reportDate:match.date||'',reportPos:match.pos?String(match.pos):'',reportSize:match.sharedCount>1?String(match.sharedCount):''});
-  if(!manual&&match?.mid)return {...result,middle:true,edge:'중간 제외'};
+  if(!manual&&match?.mid)return {...result,middle:true,extraPhoto:!!match.extra,edge:match.edge};
   if(!manual&&match?.edge)result.edge=match.edge;
   if(r.combined||r.document)return hold(r.combined?'합본 확인 필요':'서류 확인 필요');
   if(!hhmm(r.clock))return hold('사진에 찍힌 시각을 확인하세요.');
@@ -3134,7 +3152,7 @@ function renamePlan(rows,settings) {
       dayOverride,name:'',note:'',classified:false};
     if(r.skip)return {...base,status:'제외',note:r.noReport?'서류 등 증빙 외 자료 · 보고 순번 제외':'직접 제외 · 보고 순번 유지'};
     if(time.middle)return {...base,day:r.prepDay||r.day,skip:true,status:'제외',counts:[],total:0,people:[],
-      note:'중간 근무 보고 · 증빙과 인원 합산에서 제외'};
+      note:(time.extraPhoto?'TBM 사진':'중간 근무 보고')+' · 증빙과 인원 합산에서 제외'};
     const missing=people.find(p=>!p.selected);
     let reason=r.error||(r.combined?'합본 의심 · 분할하거나 단일 사진인지 직접 확인하세요.':r.document?'서류 의심 · 원본을 확인하고 증빙 외 자료는 제외하세요.':'')||r.conflict||(!r.sender?'발신자 확인 필요':'')||
       (!validDay(r.day)?'사진에 찍힌 연·월·일 확인 필요':'')||(!cal.kind?cal.reason:'')||(!hhmm(r.clock)?'사진에 찍힌 시각 확인 필요':'')||
@@ -4434,7 +4452,7 @@ async function previewMatches(){
  const bodyRows=data.rows.map(r=>{
    const m=resolve(r),fixed=conf.map.get(r.sender)?.team,team=fixed||r.prepTeam;
    const issue=r.error||r.conflict||(!r.sender?'발신자 확인 필요':!team?'팀 지정 필요':fixed&&r.prepTeam&&!sameTeam(fixed,r.prepTeam)?'1차 팀명 불일치':'');
-   const note=issue||m.issue||(r.manualReport?'관리자 지정 우선':m.mid?'중간 보고 · 증빙과 인원 제외':(m.edge?m.edge+' · ':'')+(r.clock?'사진 '+r.clock:'사진 시각 확인 전'));
+   const note=issue||m.issue||(r.manualReport?'관리자 지정 우선':m.mid?(m.extra?'TBM 사진 제외':'중간 보고 · 증빙과 인원 제외'):(m.edge?m.edge+' · ':'')+(r.clock?'사진 '+r.clock:'사진 시각 확인 전'));
    return '<tr>'+[r.prepDay||'—',r.sender||'—',teamShort(team)||'—',r.order,r.filename,(m.sharedCount>1?'묶음 '+m.sharedIndex+'/'+m.sharedCount+' · ':'')+(m.typed?'직접 입력 · '+(m.label||'내용 확인 필요')+(m.sourceLine?' ('+m.sourceLine+'행)':''):m.label?m.pos+'번째 · '+m.label+' ('+m.line+'행)':'미연결'),note].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
  });
  renderPairBox('previewPairs',resolve);
@@ -4537,8 +4555,8 @@ async function processPlans(stay=false){
  renderPairBox('reportPairs',config.resolver);
  state.reports=state.plans.map(p=>makeReport(p));render();refreshManual();
  const held=state.reports.filter(todo),count=state.plans.filter(p=>p.name).length;
- const middle=state.plans.filter(p=>p.middle).length;
- const msg='2차 · 전체 '+state.plans.length+'건 · 파일명 확정 '+count+'건'+(middle?' · 중간 사진 '+middle+'장 제외':'')+' · 확인할 작업 '+held.length+'건'+(held.length?' ('+held[0].p.task+'번째 작업 '+held[0].result+(held.length>1?' 외 '+(held.length-1)+'건':'')+')':'');
+ const middle=state.plans.filter(p=>p.middle&&!p.extraPhoto).length,extra=state.plans.filter(p=>p.extraPhoto).length;
+ const msg='2차 · 전체 '+state.plans.length+'건 · 파일명 확정 '+count+'건'+(middle?' · 중간 사진 '+middle+'장 제외':'')+(extra?' · TBM '+extra+'장 제외':'')+' · 확인할 작업 '+held.length+'건'+(held.length?' ('+held[0].p.task+'번째 작업 '+held[0].result+(held.length>1?' 외 '+(held.length-1)+'건':'')+')':'');
  const stopped=state.plans.some(p=>(p.error||p.verify||'').includes('insufficient_quota'));
  const notice=stopped?'OpenAI API 잔액 또는 한도 부족으로 판독을 멈췄습니다. 결제 설정과 잔액을 확인한 후 다시 실행하세요. '+msg:msg;
  status(notice,stopped);toast(notice);if(!stay)go('classify');
@@ -4554,7 +4572,7 @@ function messageLabel(r){
  return r.reportMode==='카톡 본문'?r.reportLabel+(r.reportLine?' · '+r.reportLine+'행':''):'';
 }
 function timeDescription(p){
- if(p.middle)return '<b>중간 보고 제외</b><small>'+esc(messageLabel(p))+'</small>';
+ if(p.middle)return '<b>'+(p.extraPhoto?'TBM 사진 제외':'중간 보고 제외')+'</b><small>'+esc(messageLabel(p))+'</small>';
  const active=p.shift&&p.side?(p.edge?p.edge+' · ':'')+p.shift+' '+p.side:'';
  const label=messageLabel(p);
  const source=p.reportMode==='관리자 지정'?'관리자 지정':p.reportMode==='직접 입력'?'본문 직접 입력 · '+(label||'내용 확인 필요'):label?'카톡 · '+label:'연결된 보고 없음';
@@ -4604,7 +4622,7 @@ function render(){
    (p.combined&&!p.skip?'<button class="small outline" data-split="'+(p.task-1)+'">합본 분할</button>':'')+
    (p.document&&!p.skip?'<button class="small" data-other="'+(p.task-1)+'">서류 제외</button>':'')+
    ((!p.skip||p.middle)&&!p.broken?'<button class="small outline" data-replace="'+(p.task-1)+'">본문 수정</button>':'');
- const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+' · 사진 '+esc(p.order)+'번</small></td><td>'+esc(p.filename)+(p.splitPart?'<small class="ok">'+esc(p.splitAxis)+' 분할 '+p.splitPart+' / 2 · 원본 '+esc(p.splitOrigin)+'</small>':'')+'<small class="fileName">'+esc(p.name||(p.middle?'중간 보고 제외':'이름 미확정'))+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+(p.prepDay?'<small class="'+(p.day===p.prepDay?'ok':'warn')+'">1차 '+esc(p.prepDay)+(p.day===p.prepDay?' 일치':' 확인')+'</small>':'')+'<small>'+dayBadge(p.dayType)+' '+esc(p.dayReason)+'</small><small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+timeDescription(p)+'</td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
+ const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+' · 사진 '+esc(p.order)+'번</small></td><td>'+esc(p.filename)+(p.splitPart?'<small class="ok">'+esc(p.splitAxis)+' 분할 '+p.splitPart+' / 2 · 원본 '+esc(p.splitOrigin)+'</small>':'')+'<small class="fileName">'+esc(p.name||(p.extraPhoto?'TBM 사진 제외':p.middle?'중간 보고 제외':'이름 미확정'))+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+(p.prepDay?'<small class="'+(p.day===p.prepDay?'ok':'warn')+'">1차 '+esc(p.prepDay)+(p.day===p.prepDay?' 일치':' 확인')+'</small>':'')+'<small>'+dayBadge(p.dayType)+' '+esc(p.dayReason)+'</small><small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+timeDescription(p)+'</td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
  $('preview').innerHTML=preview?table(['작업','발신자 / 팀','원본 파일명 / 변경 파일명','촬영일시 / 근무','출퇴근 판정 근거','직종별 인원','분류 상태','검토'],preview):empty('photo',len?'이 조건에 해당하는 작업이 없습니다.':'작업을 시작하면 원본 파일명과 변경된 파일명이 여기에 표시됩니다.');
  const stats=new Map;
  for(const {p} of match)if(!p.skip)for(const v of p.people){
@@ -4772,12 +4790,12 @@ function linkSummary(resolve){
  const {groups,unused,batches=[]}=resolve;
  if(!groups.length&&!unused.length&&!batches.length)return '';
  const linked=batches.map((g,i)=>{
-   const title=esc(g.sender)+' · '+esc(g.day)+' · '+g.pos+'번째 보고 · 사진 '+g.amount+'장';
+   const title=esc(g.sender)+' · '+esc(g.day)+(g.extra?' · TBM':' · '+g.pos+'번째 보고')+' · 사진 '+g.amount+'장';
    const buttons=(g.options||[]).map((o,j)=>{
      const active=g.shift===o.shift&&g.side===o.side;
      return '<button type="button" data-batch="'+i+'" data-pick-work="'+j+'" class="small '+(active?'':'outline')+'" aria-pressed="'+active+'">'+esc(o.shift+' '+o.side)+'</button>';
    }).join('');
-   const note=g.mid?'<div class="fine">'+esc(g.label)+' · 중간 보고 제외</div>':g.choose?'<div class="warn">이 묶음에 적용할 근무를 한 번만 선택하세요.</div>':
+   const note=g.extra?'<div class="fine">TBM 사진 제외</div>':g.mid?'<div class="fine">'+esc(g.label)+' · 중간 보고 제외</div>':g.choose?'<div class="warn">이 묶음에 적용할 근무를 한 번만 선택하세요.</div>':
     '<div class="ok">'+esc((g.edge?g.edge+' · ':'')+g.shift+' '+g.side)+(g.amount>1?' · 같은 본문 연결':'')+'</div>';
    return '<div class="row pairLine"><div><b>'+title+'</b>'+note+'</div>'+(buttons?'<div class="flex">'+buttons+'</div>':'')+'</div>';
  }).join('');
@@ -4820,7 +4838,7 @@ function editPairing(g){
  if(!g||hasManualDraft()&&!confirm('아직 적용하지 않은 본문을 지우고 보고 순서를 수정할까요?'))return;
  const dlg=$('pairDlg'),items=$('pairItems'),urls=[];
  const keywords=reportRules().keywords,alias=Object.fromEntries(Object.entries(window.ChatKeywords.normalize(keywords)).map(([k,v])=>[k,v.split(', ')[0]]));
- const labels=g.queue.map(r=>r.gap?'':r.original||(!r.issue&&!r.choose?[alias[r.shift],alias[sideName(r.side)]].join(' '):''));
+ const labels=g.queue.map(r=>r.gap?'':r.original||(!r.issue&&!r.choose&&!r.extra?[alias[r.shift],alias[sideName(r.side)]].join(' '):''));
  const rows=g.ordered;
  const values=rows.map((r,i)=>labels[i]||'');
  const extras=labels.slice(rows.length);
