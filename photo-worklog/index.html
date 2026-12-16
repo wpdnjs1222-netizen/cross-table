@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xq3I1Lkj2wNiFdAZNQFKeU93K5paEjVGbhEY6BTL3aY='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-vIJdr3g3Mvskukh+PGnWKuKNFj7EfTzssZBCUcwbtHc='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -209,7 +209,14 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 #reportRules .hint{margin-bottom:6px}
 #keywordBox{margin-top:10px}
 .tryInputs{display:grid;grid-template-columns:148px minmax(160px,230px) minmax(200px,1fr);align-items:end;gap:14px;margin:10px 0 3px}
-.tryInputs output{align-self:center;padding:7px 0 0 5px}
+.tryInputs output{align-self:center;padding:7px 0 0 5px;word-break:keep-all}
+.checkSteps{display:grid;grid-template-columns:1fr 1.35fr;gap:12px;margin-bottom:10px}
+.checkSteps p{padding:10px 13px;border-radius:8px;background:#f1f7f4;font-size:.89rem;word-break:keep-all}
+.checkSteps b{display:block;color:var(--hover);margin-bottom:2px}
+#overlapGuide{margin:8px 0;border:0}
+#overlapGuide summary{padding:6px 0;font-size:.86rem;color:var(--muted)}
+#overlapGuide #overlaps{margin-top:3px}
+@media(max-width:760px){.checkSteps{grid-template-columns:1fr;gap:6px}}
 .tryInputs label{font-size:.85rem}
 .tryInputs small{font-weight:400;font-size:.8rem}
 @media(max-width:760px){.tryInputs{grid-template-columns:minmax(120px,.8fr) 1fr;gap:10px}.tryInputs output{grid-column:1/-1;padding:1px 0}.clockTry .flex{gap:4px}.clockTry button.small{font-size:.78rem;padding:5px 8px}}
@@ -238,7 +245,7 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <button id="sample" class="outline"><svg><use href="#play-ic"/></svg>1~3차 예시 6건 체험</button>
 </header>
 <nav class="jump" aria-label="작업 구역 바로가기"><a href="#settings">기준설정</a><a href="#prepare"><b>1차</b> 사진명 정리</a><a href="#run"><b>2차</b> 출퇴근 분류</a><a href="#output"><b>3차</b> 엑셀 작성</a></nav>
-<div hidden id="demoNote" class="notice row"><span>예시 모드입니다. 두 날짜, 두 팀의 사진 6장을 분류했습니다. 제4부에서 16:30 사진을 ‘주간 종료’로 구분한 근거를 확인하세요. 제5부에서 12월 15일을 선택하면 두 팀을 같은 엑셀에 작성합니다. AI 비용은 발생하지 않습니다.</span><button id="quitDemo">예시 종료</button></div>
+<div hidden id="demoNote" class="notice row"><span>예시 모드입니다. 두 날짜, 두 팀의 사진 6장을 분류했습니다. 제4부에서 발신자별 보고 순번과 ‘주간 종료’ 등 분류 근거를 확인하세요. 제5부에서 12월 15일을 선택하면 두 팀을 같은 엑셀에 작성합니다. AI 비용은 발생하지 않습니다.</span><button id="quitDemo">예시 종료</button></div>
 <section id="settings">
 <div class="row sectionHead"><h2><span>제1부</span>기준설정</h2><div class="flex"><a href="#photoAI" class="jumpAI"><svg aria-hidden="true"><use href="#key-ic"/></svg>AI · API 설정</a><span id="saved" class="fine" role="status"></span><button id="restore">설정 불러오기</button><input hidden id="jsonIn" type="file" accept=".json"><button id="save" class="outline"><svg><use href="#save-ic"/></svg>설정 저장</button></div></div>
 <div class="panel">
@@ -250,20 +257,24 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 <div class="rules">
 <details open id="times"><summary><svg><use href="#clock-ic"/></svg>출퇴근 기준 시간 <span class="tag" id="timeBadge"></span></summary>
 <div class="detailsBody">
-<div class="row clockIntro"><p>발신자별 고정 팀을 적용하고, <b>사진에 찍힌 시각</b>으로 출퇴근을 구분합니다. 카톡 전송 시각과 원본 파일명의 시각은 무시합니다. 인정 범위가 겹칠 때만 같은 발신자의 카톡 본문을 확인합니다.</p></div>
+<div class="checkSteps">
+<p><b>1단계 · 사진 시각 확인</b>사진에 찍힌 시각이 각 출퇴근 기준의 앞뒤 30분 안에 드는지 확인합니다.</p>
+<p><b>2단계 · 발신자의 카톡 본문으로 구분</b>근무 종류는 본문의 근무명으로, 출근과 퇴근은 ‘시작’과 ‘종료’로 구분합니다. 예를 들어 ‘야간 종료’는 야간 퇴근입니다.</p>
+</div>
+<div class="row clockIntro"><p>같은 발신자·촬영일 안에서 카톡 보고 순서와 사진 순번을 1대1로 연결합니다. <b>카톡 전송 시각과 파일명 속 시각은 사용하지 않습니다.</b></p></div>
 <div id="timeRows" class="timePanels"></div>
-<p class="fine">출근과 퇴근 모두 기준 시각 <b>앞뒤 30분</b>까지 인정합니다. 각 시각은 현장 기준에 맞게 수정할 수 있습니다.</p>
-<div id="overlaps" hidden></div>
+<p class="fine">보고가 없거나 사진 시각과 맞지 않으면 <b>검토 필요</b>로 표시합니다. 인정 범위가 한 곳이어도 사진 시각만으로 확정하지 않습니다.</p>
+<details id="overlapGuide"><summary>인정 범위가 겹치는 시간대 보기</summary><div id="overlaps" hidden></div></details>
 <div class="clockTry">
-<div class="row"><b>출퇴근 판정 미리보기</b><div class="flex"><button type="button" class="small" data-scene="0">04:30 조출 시작</button><button type="button" class="small" data-scene="1">06:30 조출 종료</button><button type="button" class="small" data-scene="2">06:30 주간 시작</button></div></div>
-<div class="tryInputs"><label>사진에 찍힌 시각<input id="tryTime" type="time" step="60" value="06:30" aria-label="미리보기 사진 시각"></label>
-<label>카톡 본문 <small>선택</small><input id="tryCaption" type="text" maxlength="200" value="조출 종료" placeholder="예) 주간 시작"></label>
+<div class="row"><b>출퇴근 판정 미리보기</b><div class="flex"><button type="button" class="small" data-scene="0">17:00 야간 시작</button><button type="button" class="small" data-scene="1">17:00 철야 시작</button><button type="button" class="small" data-scene="2">17:00 야간 종료</button><button type="button" class="small" data-scene="3">18:30 야간 종료</button></div></div>
+<div class="tryInputs"><label>사진에 찍힌 시각<input id="tryTime" type="time" step="60" value="17:00" aria-label="미리보기 사진 시각"></label>
+<label>발신자의 카톡 본문<input id="tryCaption" type="text" maxlength="200" value="야간 시작" placeholder="예) 주간 시작"></label>
 <output for="tryTime tryCaption" id="tryResult" aria-live="polite"></output></div>
 </div>
 </div></details>
-<details id="reportRules"><summary><svg><use href="#chat-ic"/></svg>카톡 본문 추출 기준 <span class="tag">시간대가 겹칠 때만</span></summary>
+<details id="reportRules"><summary><svg><use href="#chat-ic"/></svg>카톡 본문 추출 기준 <span class="tag">모든 사진에 적용</span></summary>
 <div class="detailsBody">
-<div class="row"><p class="hint">같은 발신자의 본문에서 <b>근무명 + 시작 또는 종료</b>를 찾습니다. ‘조출 시작’과 ‘조출시작’ 모두 인식합니다.</p>
+<div class="row"><p class="hint">발신자의 카톡 본문에서 <b>근무명 + 시작 또는 종료</b>를 찾습니다. ‘조출 시작’과 ‘조출시작’ 모두 인식합니다.</p>
 <button class="small" type="button" id="resetKeywords">추출어 기본값 복원</button></div>
 <div id="keywordBox">
 <div class="kwHeader"><b>기준 1 · 근무 구분</b><span class="fine">여러 표현은 쉼표로 구분해 추가하세요.</span></div>
@@ -382,19 +393,19 @@ dialog{width:min(1060px,96vw);max-height:92vh;color:var(--ink)}dialog::backdrop{
 </div></section>
 <section id="run"><div class="row sectionHead"><h2><span>제3부</span>2차 작업 <small>여러 날짜 · 여러 팀 지원</small></h2><button id="clear" class="plain">2차 자료 비우기</button></div>
 <div class="panel">
-<h3 class="phase">사진으로 출퇴근·직종 분류</h3>
-<div class="notice row reportGuide"><div><b>여러 날짜와 팀의 1차 ZIP을 한 번에 올리세요. 카톡 대화는 선택 사항입니다.</b>
-<p>사진에 찍힌 시각이 출퇴근 인정 범위(±30분) 한 곳에만 해당하면 자동 분류합니다. 겹치는 경우에만 같은 발신자의 ‘조출 종료’, ‘주간 시작’ 같은 문구를 대조합니다.</p></div>
+<h3 class="phase">사진 시각 확인과 카톡 보고 대조</h3>
+<div class="notice row reportGuide"><div><b>먼저 사진 시각을 확인하고, 발신자의 카톡 본문으로 근무 종류와 출퇴근을 구분합니다.</b>
+<p>같은 발신자·촬영일의 첫 번째 보고를 첫 번째 사진에 연결합니다. ‘야간 시작’은 야간 출근, ‘철야 종료’는 철야 퇴근입니다. 사진 시각이 해당 기준의 ±30분을 벗어나면 보고 문구를 표시하고 검토를 요청합니다.</p></div>
 <button class="small" id="viewRules">출퇴근 기준 보기</button></div>
 <div class="uploads">
-<div class="drop" data-input="chat"><svg><use href="#chat-ic"/></svg><h3>카톡 대화 <span class="tag">선택</span></h3><p id="chatText">TXT 또는 CSV · 전송 시각 무시</p><div class="flex"><button data-pick="chat">대화 선택</button><button class="plain" id="paste">붙여넣기</button></div></div>
+<div class="drop" data-input="chat"><svg><use href="#chat-ic"/></svg><h3>카톡 대화 <span class="tag">자동 분류에 필요</span></h3><p id="chatText">TXT 또는 CSV · 전송 시각 무시</p><div class="flex"><button data-pick="chat">대화 선택</button><button class="plain" id="paste">붙여넣기</button></div></div>
 <div class="drop" data-input="photo"><svg><use href="#photo-ic"/></svg><h3>1차 정리 ZIP 또는 사진</h3><p id="photoText">저장한 1차 ZIP 또는 변경된 사진명으로 다시 압축한 ZIP</p><div class="flex"><button data-pick="photo">1차 ZIP 또는 사진 선택</button><button data-pick="folder"><svg><use href="#folder-ic"/></svg>폴더 선택</button></div></div>
 
 </div>
 <input id="chat" type="file" accept=".txt,.csv" multiple hidden><input id="photo" type="file" accept=".zip,.jpg,.jpeg,.jfif,.png,.webp,.bmp" multiple hidden><input id="folder" type="file" webkitdirectory multiple hidden>
 <div id="pasteWrap" hidden><textarea id="chatTextArea" placeholder="[홍길동] [오후 3:10] 조출 종료" aria-label="카톡 대화 내용"></textarea><button id="addText">대화 추가</button></div>
 <div id="firstImportInfo" role="status" class="notice" hidden></div><div id="firstImportWarnings" class="error" hidden></div><details id="fileDetails" hidden><summary>선택한 자료 관리</summary><div id="fileList" class="fileList"></div></details>
-<p class="hint"><b>카톡 발송 시각은 사용하지 않습니다.</b> 같은 발신자의 사진이 여러 날짜에 걸쳐 있고 본문의 촬영일이 불분명하거나, 두 후보의 문구가 모두 있으면 해당 사진만 검토합니다. 카톡 파일을 나중에 추가해도 기존 사진 판독값으로 다시 분류합니다.</p>
+<p class="hint"><b>카톡 발송 시각은 무시합니다.</b> 대화 파일을 추가한 순서와 각 파일의 원문 순서로 보고를 읽습니다. 같은 발신자의 사진이 여러 날짜에 걸치면 본문에 촬영일을 적거나 날짜별로 나눠 처리하세요. 대화를 나중에 추가해도 사진 판독값은 유지됩니다.</p>
 <div class="row runbar"><div><a href="#photoAI" id="aiLink">사진 판독 설정</a><p class="fine">이름을 바꾼 사진은 제4부에서 ZIP으로 저장합니다.</p></div>
 <div class="flex"><button id="stop" hidden>현재 사진 후 중지</button><button id="photoPreview" type="button" class="outline">발신자·본문 미리보기</button><button id="analyze" class="primary"><svg><use href="#play-ic"/></svg>2차 분류 시작</button></div></div>
 <div id="matchPreview" hidden aria-live="polite"></div>
@@ -600,9 +611,11 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 })();
 
 ;
-// 본문의 근무명 + 시작/종료만 보조 근거로 쓴다. 전송일시, 대화 순서, 사진 장수는 참조하지 않는다.
+// 같은 발신자·촬영일 안에서 보고 순서와 사진 순번을 대조한다. 시각은 사용하지 않는다.
 function bodyResolver(rows,settings) {
-  const bySender=new Map(), labels=new Map(), reports=new Map(), ambiguousDates=new Map();
+  const bySender=new Map(),labels=new Map(),photos=new Map(),reports=new Map(),ambiguous=new Set();
+  const linked=new Map();
+  const add=(store,key,item)=>{if(!store.has(key))store.set(key,[]);store.get(key).push(item)};
   const normal=s=>String(s||'').normalize('NFC').replace(/[\u200b-\u200f\ufeff]/g,'').trim().replace(/\s+/g,' ');
   function alias(display,sender){
     const key=normal(display);
@@ -611,7 +624,8 @@ function bodyResolver(rows,settings) {
     else if(labels.get(key)!==sender)labels.set(key,null);
   }
   for(const r of rows){
-    if(r.skip||!r.sender)continue;
+    // 수동 지정하거나 제외한 사진도 기존 순번을 유지한다.
+    if(!r.sender)continue;
     if(!bySender.has(r.sender)){
       const registered=settings.map.get(r.sender);
       const team=teamShort(registered?.team||registered?.sheet||r.prepTeam||'');
@@ -622,10 +636,11 @@ function bodyResolver(rows,settings) {
       if(team&&parts.length>1&&sameTeam(team,parts[0]))alias(parts.slice(1).join(' '),r.sender);
       else if(team)alias(team+' '+r.sender,r.sender);
     }
-    const days=bySender.get(r.sender);
-    days.add(r.prepDay||r.day||'');
-    if(r.day)days.add(r.day);
+    const day=r.prepDay||r.day||'';
+    bySender.get(r.sender).add(day);
+    add(photos,keyOf(r.sender,day),r);
   }
+  // 원문 순서를 유지한다. 발신자·촬영일별로 첫 보고와 첫 사진을 연결한다.
   for(const msg of settings.messages||[]){
     const sender=labels.get(normal(msg.sender));
     if(!sender)continue;
@@ -633,23 +648,32 @@ function bodyResolver(rows,settings) {
     if(!cap||cap.blocked||!cap.options.length)continue;
     const days=[...bySender.get(sender)].filter(d=>!cap.date||d===cap.date||d.slice(5)===cap.date);
     if(!days.length)continue;
+    if(days.length!==1||!validDay(days[0])){
+      for(const day of days)ambiguous.add(keyOf(sender,day));
+      continue;
+    }
     for(const {shift,side} of cap.options){
-      const tag=shift+' '+side;
-      if(days.length!==1||!validDay(days[0])){
-        for(const day of days)ambiguousDates.set(keyOf(sender,day,tag),true);
-        continue;
-      }
-      const key=keyOf(sender,days[0],tag);
-      if(!reports.has(key))reports.set(key,{tag,line:msg.line,date:cap.date,label:shift+' '+sideName(side)});
+      add(reports,keyOf(sender,days[0]),{shift,side,label:shift+' '+sideName(side),line:msg.line,date:cap.date});
     }
   }
-  return (r,choices)=>{
-    if(!validDay(r.day)||!r.sender||r.prepDay&&r.prepDay!==r.day)return {issue:'발신자와 촬영일 확인 필요'};
-    const keys=choices.map(k=>keyOf(r.sender,r.day,k)), hits=keys.map(k=>reports.get(k)).filter(Boolean);
-    if(hits.length>1)return {issue:'같은 발신자의 본문에서 서로 다른 후보가 확인됐습니다.'};
-    if(keys.some(k=>ambiguousDates.has(k)&&(!hits.length||reports.get(k)!==hits[0])))
-      return {issue:'여러 촬영일 중 어느 날의 보고인지 알 수 없습니다.'};
-    return hits[0]||{issue:'같은 발신자의 근무명과 시작·종료가 필요합니다.'};
+  for(const [key,list] of photos){
+    const queue=reports.get(key)||[];
+    const ordered=list.slice().sort((a,b)=>(a.order||0)-(b.order||0));
+    for(const [i,r] of ordered.entries()){
+      let match;
+      if(ambiguous.has(key))match={issue:'촬영일이 여러 날입니다. 카톡 본문에 촬영일을 적거나 날짜별로 나눠 주세요.'};
+      else if(r.order&&(ordered[i-1]?.order===r.order||ordered[i+1]?.order===r.order))
+        match={issue:'사진 순번이 중복됩니다. 발신자별 순번을 확인하세요.'};
+      else if(!queue.length)match={issue:'같은 발신자·촬영일의 카톡 본문에서 근무명과 시작·종료를 확인하세요.'};
+      else if(!queue[i])match={issue:(i+1)+'번째 사진에 연결할 카톡 보고가 없습니다. 보고를 추가하거나 직접 지정하세요.'};
+      else match={...queue[i],pos:i+1};
+      linked.set(r,match);
+    }
+  }
+  return r=>{
+    if(!r.sender||!validDay(r.prepDay||r.day)||r.prepDay&&r.day&&r.prepDay!==r.day)
+      return {issue:'발신자와 촬영일을 확인하세요.'};
+    return linked.get(r)||{issue:'발신자의 카톡 보고를 확인하세요.'};
   };
 }
 
@@ -713,7 +737,7 @@ function bodyResolver(rows,settings) {
      const word=match[0],label=lookup.get(word.toLowerCase());
      if(!label)continue;
      const kind=directions[label]?'side':'shift',value=directions[label]||label;
-     if(events.at(-1)?.kind!==kind||events.at(-1).value!==value)events.push({kind,value,label,word,index:match.index});
+     events.push({kind,value,label,word,index:match.index});
    }
    if(!events.length)return null;
    if(dates.size>1)problems.add('보고 날짜가 여러 개입니다.');
@@ -726,8 +750,8 @@ function bodyResolver(rows,settings) {
      for(let i=0;i<events.length;i+=2){
        const a=events[i],b=events[i+1],shift=a.kind==='shift'?a.value:b.value,side=a.kind==='side'?a.value:b.value;
        const gap=work.slice(a.index+a.word.length,b.index);
-       if(a.kind!=='shift'||!/^[\s·:：/()_-]*$/.test(gap)){problems.add('근무명과 시작·종료를 함께 확인하세요.');continue}
-       if(!options.some(o=>o.shift===shift&&o.side===side))options.push({shift,side});
+       if(a.kind!=='shift'||!/^[\s·:：/()_-]*(?:(?:근무|작업)[\s·:：/()_-]*)?$/.test(gap)){problems.add('근무명과 시작·종료를 함께 확인하세요.');continue}
+       options.push({shift,side});
      }
    }else problems.add('근무 구분과 시작·종료의 연결이 불분명합니다.');
    return {options,team:'',date:dates.size===1?[...dates][0]:'',blocked:!!problems.size,issue:[...problems].join(' · '),
@@ -2552,39 +2576,34 @@ function clockCandidates(clock,ranges,side=''){
  }
  return matches;
 }
-// 후보는 출근과 퇴근 전체에서 구한다. 1분 차이인 기준도 가까운 쪽으로 임의 확정하지 않는다.
+// ① 사진 시각으로 인정 범위만 확인한다. ② 보고 순서로 연결한 본문의 근무명·시작·종료를 대조한다.
 function schedule(r,ranges,resolveBody=null) {
-  const manual=!!r.manualReport;
   const choices=clockCandidates(r.clock,ranges);
+  const manual=!!r.manualReport;
   const result={shift:'',side:'',targetTime:'',timeDelta:'',exitStart:'',clockChoices:choices.join(' / '),
-    reportMode:manual?'관리자 지정':'사진 시각'};
+    reportMode:manual?'관리자 지정':'카톡 보고',reportLabel:'',reportLine:null,reportDate:'',reportPos:''};
   const hold=why=>({...result,why});
+  const match=manual?{shift:r.manualShift,side:r.manualSide}:resolveBody?.(r);
+  if(!manual&&match?.label)Object.assign(result,{reportLabel:match.label,reportLine:match.line,
+    reportDate:match.date||'',reportPos:String(match.pos)});
   if(!hhmm(r.clock))return hold('사진에 찍힌 시각을 확인하세요.');
-  if(!manual){
-    if(!choices.length)return hold('촬영 시각이 설정한 출퇴근 기준 '+clockLimit+' 안에 없습니다. 제1부 기준 시각을 확인하세요.');
-    let selected=choices[0];
-    if(choices.length>1){
-      const match=resolveBody?.(r,choices);
-      if(!match?.tag||!choices.includes(match.tag))return hold('인정 범위가 겹칩니다. '+(match?.issue||'')+' '+result.clockChoices+' 중 하나를 선택하세요.');
-      selected=match.tag;
-      Object.assign(result,{reportMode:'카톡 본문',reportLabel:match.label,reportLine:match.line,reportDate:match.date||''});
-    }
-    [result.shift,result.side]=selected.split(' ');
-  }else{
-    if(!shifts.includes(r.manualShift)||!sides.includes(r.manualSide))return hold('근무 구분과 출퇴근을 모두 선택하세요.');
-    result.shift=r.manualShift;
-    result.side=r.manualSide;
+  if(!shifts.includes(match?.shift)||!sides.includes(match?.side)){
+    return hold(manual?'근무 종류와 출퇴근을 모두 선택하세요.':
+      match?.issue||'발신자의 카톡 보고가 없습니다. 대화를 추가하거나 근무 종류와 출퇴근을 직접 지정하세요.');
   }
-  const {shift,side}=result,at=pointAt(ranges,shift,side);
-  if(!hhmm(at))return hold(shift+' '+side+' 기준 시각 미설정 · 제1부에서 입력하세요.');
-  const delta=offsetMinutes(r.clock,at);
-  result.targetTime=at;result.timeDelta=signedDelta(delta);
-  if(Math.abs(delta)>CLOCK_MARGIN)return hold(shift+' '+side+' '+at+' 기준 '+result.timeDelta+' · 허용 범위 '+clockLimit+' 초과');
+  const {shift,side}=match,at=pointAt(ranges,shift,side);
+  const label=manual?shift+' '+side:'‘'+match.label+'’';
+  if(!hhmm(at))return hold(label+' 기준 시각 미설정 · 제1부에서 입력하세요.');
+  result.targetTime=at;
+  result.timeDelta=signedDelta(offsetMinutes(r.clock,at));
+  if(!choices.includes(shift+' '+side))
+    return hold(label+' · 사진 '+r.clock+' / 기준 '+at+' ('+result.timeDelta+') · 인정 범위 '+clockLimit+' 초과');
+  result.shift=shift;result.side=side;
   return result;
 }
 function renamePlan(rows,settings) {
   const live=rows.filter(r=>!r.skip),hashes=group(live,r=>r.hash),sn=r=>keyOf(r.day,r.sender,r.order),serials=group(live,sn);
-  const resolveBody=settings.messages?.length?bodyResolver(live,settings):null;
+  const resolveBody=settings.messages?.length?bodyResolver(rows,settings):null;
   const plans=rows.map((r,idx)=>{
     const m=settings.map.get(r.sender)||{},fixed=m.team||m.sheet||'',team=teamShort(fixed),people=r.people.map(p=>garment(p,m,r.trade));
     const counts=jobs.map(j=>[j,people.filter(p=>p.selected===j).length]).filter(x=>x[1]);
@@ -2663,7 +2682,7 @@ async function arrange(plans,settings,progress){
       d.counts.forEach(([trade,n],i)=>{
         const cost=red.includes(trade)?'안전강화비':'돌관비',excluded=cost==='돌관비'&&d.shift==='주간';
         const slotId=[trade,d.shift,d.side].join('|'),info=team.slots[slotId]||team.night?.[slotId];
-        let note=[p.reportMode==='관리자 지정'?'근무 직접 지정':p.reportMode==='사진 시각'?'사진 시각으로 분류':p.reportMode==='카톡 본문'?'카톡 본문 · '+p.reportLabel:'',p.exitStart?d.shift+' 퇴근 '+windowText(p.exitStart,p.targetTime):p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
+        let note=[p.reportMode==='카톡 보고'?'카톡 보고 · '+messageLabel(p):p.reportMode==='관리자 지정'?'근무 직접 지정':p.reportMode==='사진 시각'?'사진 시각으로 분류':p.reportMode==='카톡 본문'?'카톡 본문 · '+p.reportLabel:'',p.exitStart?d.shift+' 퇴근 '+windowText(p.exitStart,p.targetTime):p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
         if(excluded)note.push('돌관비 주간 증빙 제외');
         else {
           const k=keyOf(d.day,d.team,info?.slot);
@@ -2720,7 +2739,7 @@ const transferIO=(()=>{
   const int=(n,lo=1,hi=99999999)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
   const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(s)&&!Object.hasOwn(Object.prototype,s);
   const textKeys={reportSource:12,reviewName:96,rosterText:200,rosterWarning:200,id:96,sender:150,team:100,sheet:100,hash:128,filename:512,name:512,day:10,dayType:2,dayOverride:2,clock:5,
-    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,exitStart:5,reportAction:20,reportPos:2,reportDate:10,reportLabel:128,reportBasis:40,prepDay:10,prepSender:150,prepTeam:100,timeDelta:12,clockChoices:150};
+    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,exitStart:5,reportAction:20,reportPos:8,reportDate:10,reportLabel:128,reportBasis:40,prepDay:10,prepSender:150,prepTeam:100,timeDelta:12,clockChoices:150};
   const personKeys={head:20,top:20,vest:20,manual:20,selected:20,trade:100,rule:200};
   const fields=(obj,spec)=>Object.fromEntries(Object.entries(spec).map(([k,max])=>[k,clean(obj?.[k],max)]));
   const message=(s)=>clean(s,300).replace(/</g,'＜').replace(/>/g,'＞');
@@ -2802,7 +2821,7 @@ const transferIO=(()=>{
     if(p.prepDay||p.prepSender||p.prepTeam)test(p.prepDay===p.day&&p.prepSender===p.sender&&sameTeam(p.prepTeam,p.team),'1차 정보와 2차 분류가 다릅니다.');
     test(!raw.status||raw.status==='분류 완료','미확정 분류 상태입니다.');
     if(p.reportMode||p.targetTime||p.timeDelta||p.exitStart){
-      test(['사진 시각','카톡 본문','카톡','관리자 지정'].includes(p.reportMode)&&hhmm(p.targetTime),'근무 기준 시각과 분류 방식을 확인하세요.');
+      test(['사진 시각','카톡 본문','카톡 보고','카톡','관리자 지정'].includes(p.reportMode)&&hhmm(p.targetTime),'근무 기준 시각과 분류 방식을 확인하세요.');
       if(p.exitStart){
         test(p.side==='퇴근'&&!p.timeDelta&&inWindow(p.clock,p.exitStart,p.targetTime),'퇴근 구간과 사진 시각이 일치하지 않습니다.');
       }else{
@@ -2813,6 +2832,12 @@ const transferIO=(()=>{
       if(p.reportMode==='사진 시각'){
         test(!p.exitStart&&p.clockChoices===p.shift+' '+p.side,'사진 시각에 일치하는 근무 후보를 다시 확인하세요.');
       }
+      if(p.reportMode==='카톡 보고'){
+        test(!p.exitStart&&p.clockChoices.split(' / ').includes(p.shift+' '+p.side),'보고 내용과 사진 시각의 인정 범위가 다릅니다.');
+        test(p.reportLabel===p.shift+' '+sideName(p.side)&&p.reportLine&&/^[1-9]\d{0,7}$/.test(p.reportPos),'발신자의 근무명·시작/종료·보고 순번을 확인하세요.');
+        test(!p.reportDate||p.reportDate===p.day||p.reportDate===p.day.slice(5),'카톡 본문의 날짜와 촬영일이 다릅니다.');
+      }
+      // 이전 ZIP은 저장할 당시의 분류 규칙으로 검증한다.
       if(p.reportMode==='카톡 본문'){
         const choices=p.clockChoices.split(' / ');
         test(!p.exitStart&&new Set(choices).size>1&&choices.includes(p.shift+' '+p.side),'사진 시각 후보와 본문 판정이 다릅니다.');
@@ -3064,7 +3089,7 @@ function outputScope(plans,photos=[]){
     ];
     // 예시를 실행해도 실제 사용자가 지정한 기준은 예시 종료 후 복원한다.
     const ranges=timeList.map(({shift,side})=>({shift,side,at:defaultAt(shift,side)}));
-    // 이 예시의 파일명 시각은 묶음 전송 시각입니다. 시간 판정은 개별 사진 속 시각을 따릅니다.
+    // 같은 묶음의 사진도 발신자별 사진 순번과 보고 순서로 연결한다.
     const bundle='KakaoTalk_20261215_184217381';
     const specs=[
       [1,'2026-12-25','04:30',0,'KakaoTalk_20261226_043210432.png',['파랑','검정']],
@@ -3083,7 +3108,14 @@ function outputScope(plans,photos=[]){
       const blob=await chart(i+1,sender,teamShort(team),shift,side,reading);
       photos.push(new File([blob],name,{type:'image/png'}));
     }
-    const chats=[new File(['[김예시] [오후 11:57] 2026-12-25 조출 종료\n[홍길동] [오후 11:58] 주간 종료\n[홍길동] [오후 11:59] 연장 종료'],'예시_근무보고.txt',{type:'text/plain'})];
+    const chats=[new File([[
+      '[김예시] [오후 11:56] 2026-12-25 조출 시작',
+      '[김예시] [오후 11:57] 2026-12-25 조출 종료',
+      '[홍길동] [오후 11:57] 조출 시작',
+      '[홍길동] [오후 11:58] 연장 종료',
+      '[홍길동] [오후 11:59] 주간 종료',
+      '[김예시] [오전 01:00] 2026-12-15 조출 시작'
+    ].join('\n')],'예시_근무보고.txt',{type:'text/plain'})];
     return {template,photos,chats,map,ranges,readings,sources};
   };
 })();
@@ -3161,7 +3193,7 @@ function timeSet(values=[],legacy=false){
 const clockInputs=()=>timeList.map((v,i)=>({...v,at:$('timePoint'+Math.floor(i/5)+'_'+(i%5)).value}));
 function reportRules(){
  const words=Object.fromEntries(window.ChatKeywords.labels.map((key,i)=>[key,$('kw'+i).value]));
- return {mode:'overlap',keywords:window.ChatKeywords.normalize(words)};
+ return {mode:'sender-order',keywords:window.ChatKeywords.normalize(words)};
 }
 function fillKeywords(values){
  const kw=window.ChatKeywords.normalize(values);
@@ -3180,17 +3212,17 @@ function previewTime(){
  try{rule=reportRules();alert.hidden=true;alert.textContent=''}
  catch(err){alert.textContent=err.message;alert.hidden=false;out.textContent='추출어 설정을 확인하세요.';out.className='warn';return}
  $('addFinish').disabled=rule.keywords.종료.split(', ').includes('마감');
- const row={sender:'예시',day:'2026-12-14',clock},ranges=clockInputs();
+ const row={sender:'예시',day:'2026-12-14',order:1,clock},ranges=clockInputs();
  const cap=window.parseFieldCaption(body,rule.keywords);
  if(cap?.date)row.day=cap.date.length===5?'2026-'+cap.date:cap.date;
  const resolve=body?bodyResolver([row],{map:new Map(),messages:[{sender:row.sender,body,line:1}],keywords:rule.keywords}):null;
  const verdict=schedule(row,ranges,resolve);
  out.className=verdict.why?'warn':'ok';
- out.textContent=verdict.why?'검토 필요 · '+verdict.why:verdict.shift+' '+verdict.side+' · '+verdict.reportMode+' 기준';
+ out.textContent=verdict.why?'검토 필요 · '+verdict.why:verdict.shift+' '+verdict.side+' · 사진 '+clock+' / 카톡 ‘'+verdict.reportLabel+'’';
 }
 $('tryTime').oninput=$('tryCaption').oninput=previewTime;
 for(const btn of qa('[data-scene]'))btn.onclick=()=>{
- const [line,time]=[['조출 시작','04:30'],['조출 종료','06:30'],['주간 시작','06:30']][+btn.dataset.scene];
+ const [time,...words]=btn.textContent.split(' '),line=words.join(' ');
  $('tryCaption').value=line;$('tryTime').value=time;previewTime();
 };
 // 각 기준의 시작·끝에서만 후보가 바뀌므로 구간 경계만 계산한다. 경계의 마지막 1분까지 포함한다.
@@ -3207,7 +3239,8 @@ function displayOverlap(ranges){
    if(list.length>1)parts.push('<button class="small" type="button" data-clock="'+from+'">'+from+(from===to?'':' ~ '+to)+'　'+esc(list.join(' / '))+'</button>');
  }
  root.hidden=!parts.length;
- root.innerHTML=parts.length?'<b>카톡 본문으로 구분할 시간대</b>　같은 발신자의 문구로 한 가지가 확인되지 않으면 검토가 필요합니다.<div class="flex">'+parts.join('')+'</div>':'';
+ $('overlapGuide').hidden=!parts.length;
+ root.innerHTML=parts.length?'<b>사진 시각에 해당하는 범위</b>　버튼을 누른 뒤 미리보기에 발신자의 보고를 입력하세요.<div class="flex">'+parts.join('')+'</div>':'';
 }
 $('overlaps').onclick=e=>{
  const b=e.target.closest('[data-clock]');if(!b)return;
@@ -3277,7 +3310,7 @@ function settings(strict=true){
  if(strict)test([w,h].every(v=>v===0||v>=1&&v<=400),'사진 크기는 1~400 mm 범위로 입력하거나 비워 주세요.');
  return {map,ranges,exceptions:specialDays,teams:state.templates?.teams,external:state.second,counts:state.counts,width_mm:w,height_mm:h,issue};
 }
-function prefs(){return {version:6,clockMargin:CLOCK_MARGIN,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value==='manual'?'manual':'ai',provider:$('mode').value}}
+function prefs(){return {version:7,clockMargin:CLOCK_MARGIN,report:reportRules(),exceptions:[...specialDays],map:getMap(),ranges:settings(false).ranges,width:$('width').value,height:$('height').value,double:$('double').checked,mode:$('mode').value==='manual'?'manual':'ai',provider:$('mode').value}}
 function setPrefs(p){
  test(Array.isArray(p.map)&&Array.isArray(p.ranges)&&[...p.map,...p.ranges].every(o=>o&&typeof o==='object'),'기준설정 JSON 파일을 확인해 주세요.');
  test(p.exceptions===undefined||Array.isArray(p.exceptions)&&p.exceptions.every(a=>Array.isArray(a)&&a.length===2&&typeof a[0]==='string'&&validDay(a[0])&&knownKind(a[1])),'평일·휴일 예외 날짜를 확인하세요.');
@@ -3515,7 +3548,7 @@ async function changeChats(files){
  if(state.rows.length){
    state.plans=[];state.reports=[];render();
    await processPlans(true);
- }else status(files.length?'본문 '+messages.length+'건 · 사진 시각 후보가 겹칠 때만 대조합니다.':'대화를 비웠습니다. 사진 시각으로 분류합니다.');
+ }else status(files.length?'카톡 본문 '+messages.length+'건 · 사진 순번과 보고 순서를 연결합니다.':'대화를 비웠습니다. 자동 분류하려면 발신자의 보고를 추가하세요.');
 }
 async function addFiles(k,files){
  if(!files.length||state.demo)return;
@@ -3594,18 +3627,21 @@ $('photoPreview').onclick=()=>run(async()=>{
  const conf=settings(),rule=reportRules();
  progress('발신자와 고정 팀을 확인하고 있습니다.');
  const data=await PhotoInput.load(state.photos,[...conf.map.keys()]);
- const groups=group(data.rows,r=>keyOf(r.prepDay,r.sender,r.prepTeam,r.conflict||r.error));
- const byBody=group(state.messages.map(m=>({sender:m.sender,cap:window.parseFieldCaption(m.body,rule.keywords)})).filter(m=>m.cap&&!m.cap.blocked),m=>keyOf(m.sender,m.cap.date,m.cap.label));
- out.innerHTML='<div class="notice">사진 '+data.rows.length+'장 · 카톡 본문에서 인식한 표현 '+byBody.size+'종 · AI 미사용</div>'+
-  '<div class="scroll">'+table(['1차 촬영일','발신자','지정 팀','사진 수','확인 사항'],[...groups.values()].map(list=>{
-   const r=list[0],fixed=conf.map.get(r.sender)?.team,team=fixed||r.prepTeam;
-   const note=r.error||r.conflict||(!r.sender?'발신자 확인 필요':!team?'팀 지정 필요':fixed&&r.prepTeam&&!sameTeam(fixed,r.prepTeam)?'1차 팀명 불일치':'사진 시각 판독 전');
-   return '<tr>'+[r.prepDay||'—',r.sender||'—',teamShort(team)||'—',list.length+'장',note].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
-  }).join(''))+'</div>'+
-  (byBody.size?'<div class="scroll">'+table(['카톡 발신자','본문에 적힌 날짜','추출 표현','건수'],[...byBody.values()].map(list=>{
-   const {sender,cap}=list[0];return '<tr><td>'+esc(sender)+'</td><td>'+esc(cap.date||'미표기')+'</td><td>'+esc(cap.label)+'</td><td>'+list.length+'</td></tr>';
-  }).join(''))+'</div>':'');
- out.hidden=false;status('미리보기입니다. 출퇴근은 2차 분류에서 사진별로 판정합니다.');
+ const resolve=bodyResolver(data.rows,{...conf,messages:state.messages,keywords:rule.keywords});
+ const reports=state.messages.flatMap(m=>{
+   const cap=window.parseFieldCaption(m.body,rule.keywords);
+   return !cap||cap.blocked?[]:cap.options.map(o=>({sender:m.sender,source:m.source,line:m.line,date:cap.date,label:o.shift+' '+sideName(o.side)}));
+ });
+ const bodyRows=data.rows.map(r=>{
+   const m=resolve(r),fixed=conf.map.get(r.sender)?.team,team=fixed||r.prepTeam;
+   const issue=r.error||r.conflict||(!r.sender?'발신자 확인 필요':!team?'팀 지정 필요':fixed&&r.prepTeam&&!sameTeam(fixed,r.prepTeam)?'1차 팀명 불일치':'');
+   const note=issue||m.issue||'사진 시각 확인 전';
+   return '<tr>'+[r.prepDay||'—',r.sender||'—',teamShort(team)||'—',r.order,r.filename,m.label?m.pos+'번째 · '+m.label+' ('+m.line+'행)':'미연결',note].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>';
+ });
+ out.innerHTML='<div class="notice">사진 '+data.rows.length+'장 · 인식한 카톡 보고 '+reports.length+'건 · 사진 판독 전 연결 순서입니다.</div>'+
+   '<div class="scroll">'+table(['촬영일','발신자','팀','사진 순번','사진명','연결한 보고','확인 사항'],bodyRows.join(''))+'</div>'+
+   (reports.length?'<details><summary>인식한 보고 원문 순서</summary><div class="scroll">'+table(['발신자','본문 날짜','보고 내용','파일','행'],reports.map(m=>'<tr>'+[m.sender,m.date||'미표기',m.label,m.source,m.line].map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join(''))+'</div></details>':'');
+ out.hidden=false;status('보고 연결 미리보기입니다. 2차 분류에서 사진 시각을 확인한 뒤 보고 내용과 대조합니다.');
 });
 async function readPhotos(){
  if(state.loaded)return;
@@ -3701,14 +3737,16 @@ function fillFilter(id,values,label){
  const old=$(id).value;$(id).innerHTML=option(uniq(values.filter(Boolean)).sort(),old,label);
 }
 function messageLabel(r){
+ if(!r.reportLabel)return '';
+ if(r.reportMode==='카톡 보고')return [r.reportLabel,r.reportPos?r.reportPos+'번째 보고':'',r.reportLine?r.reportLine+'행':''].filter(Boolean).join(' · ');
  return r.reportMode==='카톡 본문'?r.reportLabel+(r.reportLine?' · '+r.reportLine+'행':''):'';
 }
 function timeDescription(p){
  const active=p.shift&&p.side?p.shift+' '+p.side:'';
- const source=p.reportMode==='카톡 본문'?'카톡 본문 · '+messageLabel(p):p.reportMode;
+ const label=messageLabel(p);
+ const source=p.reportMode==='관리자 지정'?'관리자 지정':label?'카톡 · '+label:'연결된 보고 없음';
  const range=p.targetTime?'기준 '+p.targetTime+' · '+p.timeDelta:'';
- return '<b>'+esc(active||p.clockChoices||(hhmm(p.clock)?'범위 밖':'시각 미확인'))+'</b>'+
-  (active?'<small>'+esc(source)+'</small>':'')+
+ return '<b>'+esc(active||'미확정')+'</b><small>'+esc(source)+'</small>'+
   (range?'<small class="'+(Math.abs(parseInt(p.timeDelta))<=CLOCK_MARGIN?'ok':'warn')+'">'+esc(range)+'</small>':'');
 }
 function showBatches(){
@@ -3740,12 +3778,12 @@ function render(){
  const reportStats=$('reportStats');
  reportStats.hidden=!len;
  const count=mode=>ps.filter(p=>!p.skip&&p.reportMode===mode&&p.shift&&p.side&&p.targetTime&&Math.abs(parseInt(p.timeDelta))<=CLOCK_MARGIN).length;
- reportStats.textContent=len?'출퇴근 판정  ·  사진 시각 '+count('사진 시각')+'장  ·  카톡 본문 대조 '+count('카톡 본문')+'장  ·  직접 지정 '+count('관리자 지정')+'장  ·  미확정 '+ps.filter(p=>!p.skip&&(!p.targetTime||Math.abs(parseInt(p.timeDelta))>CLOCK_MARGIN)).length+'장':'';
+ reportStats.textContent=len?'근무·출퇴근 판정  ·  사진 시각과 카톡 보고 일치 '+count('카톡 보고')+'장  ·  직접 지정 '+count('관리자 지정')+'장  ·  미확정 '+ps.filter(p=>!p.skip&&(!p.shift||!p.side)).length+'장':'';
  fillFilter('dates',ps.map(p=>p.day||'날짜 미확인'),'모든 날짜');fillFilter('teams',ps.map(p=>p.team||'팀 미지정'),'모든 팀');
  $('resultMeta').innerHTML=len?'<b>총 '+len+'건</b><span class="ok">파일명 확정 '+ps.filter(p=>p.name).length+'건</span><span class="warn">확인 필요 '+all.filter(todo).length+'건</span>':'';
  const match=all.filter(r=>(!$('dayFilter').value||r.p.dayType===$('dayFilter').value)&&(!$('onlyErrors').checked||todo(r))&&(!$('dates').value||$('dates').value===(r.p.day||'날짜 미확인'))&&(!$('teams').value||$('teams').value===(r.p.team||'팀 미지정')));
  const edit=p=>'<button class="small" data-edit="'+(p.task-1)+'">'+(p.skip?'복원':'확인')+'</button>';
- const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+'</small></td><td>'+esc(p.filename)+'<small class="fileName">'+esc(p.name||'이름 미확정')+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+(p.prepDay?'<small class="'+(p.day===p.prepDay?'ok':'warn')+'">1차 '+esc(p.prepDay)+(p.day===p.prepDay?' 일치':' 확인')+'</small>':'')+'<small>'+dayBadge(p.dayType)+' '+esc(p.dayReason)+'</small><small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+timeDescription(p)+'</td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
+ const preview=match.map(({p,result,note})=>'<tr><td>'+p.task+'</td><td><b>'+esc(p.sender||'미확인')+'</b><small>'+esc(p.team||'팀 미지정')+' · 사진 '+esc(p.order)+'번</small></td><td>'+esc(p.filename)+'<small class="fileName">'+esc(p.name||'이름 미확정')+'</small></td><td>'+esc(p.day||'날짜 미확인')+' '+esc(p.clock)+(p.prepDay?'<small class="'+(p.day===p.prepDay?'ok':'warn')+'">1차 '+esc(p.prepDay)+(p.day===p.prepDay?' 일치':' 확인')+'</small>':'')+'<small>'+dayBadge(p.dayType)+' '+esc(p.dayReason)+'</small><small>'+esc(multi([p.shift,p.side]))+'</small></td><td>'+timeDescription(p)+'</td><td>'+esc(p.counts.map(([j,n])=>j+' '+n+'명').join(' / ')||'—')+'</td><td>'+pill(p.status)+(p.note?'<small class="warn">'+esc(p.note)+'</small>':'')+'</td><td>'+edit(p)+'</td></tr>').join('');
  $('preview').innerHTML=preview?table(['작업','발신자 / 팀','원본 파일명 / 변경 파일명','촬영일시 / 근무','출퇴근 판정 근거','직종별 인원','분류 상태','검토'],preview):empty('photo',len?'이 조건에 해당하는 작업이 없습니다.':'작업을 시작하면 원본 파일명과 변경된 파일명이 여기에 표시됩니다.');
  const stats=new Map;
  for(const {p} of match)if(!p.skip)for(const v of p.people){
@@ -3857,9 +3895,9 @@ function openEditor(idx){
  '<label>발신자별 순번<input id="edOrder" type="number" min="1" max="99999999" value="'+row.order+'"></label>'+
  '<label>사진에 찍힌 날짜<input id="edDay" type="date" value="'+esc(row.day)+'"></label><label>사진에 찍힌 시각<input type="time" id="edTime" value="'+esc(row.clock)+'"></label>'+
  '<div id="edDayType" aria-live="polite"></div>'+(row.prepDay?'<div class="fine">1차 촬영일 '+esc(row.prepDay)+' · '+esc(row.prepSender)+' · '+esc(row.prepTeam)+'</div>':'')+
- '<label>시간대'+choose('edShift',shifts,row.manualReport?row.manualShift:'','자동 판정')+'</label><label>출퇴근'+choose('edSide',sides,row.manualReport?row.manualSide:'','자동 판정')+'</label>'+
+ '<label>근무 종류'+choose('edShift',shifts,row.manualReport?row.manualShift:'','자동 판정')+'</label><label>출퇴근'+choose('edSide',sides,row.manualReport?row.manualSide:'','자동 판정')+'</label>'+
  '<label>사진 직종 단서'+choose('edJob',jobs,row.trade,'지정 안 함')+'</label><label>고정 팀<input readonly id="edTeam" value="'+esc(p.team)+'"></label></div>'+
- '<p class="hint">사진 시각과 카톡 본문으로 구분하기 어려우면 후보를 선택하세요. 직접 지정한 경우에도 사진 시각은 기준 ±30분 이내여야 합니다.</p></div></div>'+
+ '<p class="hint">카톡 보고와 사진 순번을 확인하세요. 두 항목을 직접 지정해도 사진 시각이 해당 기준의 ±30분 안에 있어야 합니다.</p></div></div>'+
  '<div class="row" id="peopleTitle"><h3>사람별 판독값</h3><button class="small" id="personAdd">'+ic('plus')+'인원 추가</button></div>'+
  '<div class="scroll"><div class="person head"><div>번호</div><div>안전모·모자</div><div>바깥 상의</div><div>상의 구분</div><div>직종 지정</div><div></div></div><div id="persons"></div></div>';
  picURL=URL.createObjectURL(row.file);$('picture').src=picURL;$('picture').onclick=()=>$('editor').classList.toggle('magnified');
@@ -3867,23 +3905,23 @@ function openEditor(idx){
  $('edSender').oninput=()=>{$('edTeam').value=teamShort(settings(false).map.get($('edSender').value.trim())?.team)||'미등록'};
  const refreshClock=()=>{
    const clock=$('edTime').value,ranges=settings(false).ranges,chosen=$('edShift').value&&$('edSide').value;
-   const previewRow={...row,sender:$('edSender').value.trim(),day:$('edDay').value,clock,manualReport:!!chosen,manualShift:$('edShift').value,manualSide:$('edSide').value};
+   const previewRow={...row,sender:$('edSender').value.trim(),day:$('edDay').value,order:+$('edOrder').value,clock,manualReport:!!chosen,manualShift:$('edShift').value,manualSide:$('edSide').value};
    const conf=settings(false);
    const check=schedule(previewRow,ranges,bodyResolver(state.rows.map(x=>x===row?previewRow:x),{...conf,messages:state.messages,keywords:reportRules().keywords}));
    const choices=clockCandidates(clock,ranges);
-   const caption=check.reportMode+(check.reportLabel?' · '+check.reportLabel:'');
+   const caption=check.reportMode==='관리자 지정'?'관리자 직접 지정':messageLabel(check)?'카톡 · '+messageLabel(check):'연결된 보고 없음';
    const match=choices.join(' / ')||'일치 범위 없음';
    const pick=$('edPick');pick.replaceChildren();
-   if(choices.length>1){
+   if(choices.length&&(chosen||check.why)){
      for(const name of choices){
-       const b=document.createElement('button');b.className=chosen&&name===check.shift+' '+check.side?'small primary':'small outline';b.type='button';b.textContent=name+' 선택';
+       const b=document.createElement('button');b.className=chosen&&name===check.shift+' '+check.side?'small primary':'small outline';b.type='button';b.textContent=name+' 직접 지정';
        b.onclick=()=>{const [shift,side]=name.split(' ');$('edShift').value=shift;$('edSide').value=side;refreshClock()};
        pick.appendChild(b);
      }
    }
-   $('edClockInfo').innerHTML='<b>'+esc(caption)+'</b><br>사진 시각 판정 · '+esc(match)+'<br><span class="'+(check.why?'warn':'ok')+'">'+esc(check.why||(check.exitStart?'퇴근 구간 '+windowText(check.exitStart,check.targetTime):'기준 '+check.targetTime+' · '+check.timeDelta)+' (범위 내)')+'</span>';
+   $('edClockInfo').innerHTML='<b>1단계 · 사진 시각 '+esc(clock||'미확인')+'</b><br>'+esc(match)+'<br><b>2단계 · '+esc(caption)+'</b><br><span class="'+(check.why?'warn':'ok')+'">'+esc(check.why?'검토 필요 · '+check.why:check.shift+' '+check.side+' · 기준 '+check.targetTime+' ('+check.timeDelta+')')+'</span>';
  };
- for(const id of ['edTime','edDay','edShift','edSide','edSender'])$(id).addEventListener('input',refreshClock);
+ for(const id of ['edTime','edDay','edShift','edSide','edSender','edOrder'])$(id).addEventListener('input',refreshClock);
  refreshClock();
  $('personAdd').onclick=()=>addPerson();row.people.forEach(addPerson);if(!row.people.length&&!row.broken)addPerson();
  $('skip').textContent=row.skip?'제외 취소':'이 사진 제외';$('accept').disabled=!!row.broken;$('again').hidden=state.demo||row.broken||$('mode').value==='manual';
@@ -3904,7 +3942,7 @@ $('accept').onclick=()=>{
  try{
  const sender=$('edSender').value.normalize('NFC').trim(),order=+$('edOrder').value,day=$('edDay').value,clock=$('edTime').value,shift=$('edShift').value,side=$('edSide').value;
  test(sender,'발신자를 확인해 주세요.');test(Number.isInteger(order)&&order>0&&order<1e8,'파일 순번을 확인해 주세요.');
- test(validDay(day)&&hhmm(clock),'사진에 찍힌 날짜와 시각을 확인해 주세요.');test(!!shift===!!side,'시간대와 출퇴근을 모두 지정하거나 두 항목 모두 자동으로 설정하세요.');
+ test(validDay(day)&&hhmm(clock),'사진에 찍힌 날짜와 시각을 확인해 주세요.');test(!!shift===!!side,'근무 종류와 출퇴근을 모두 지정하거나 두 항목 모두 자동으로 설정하세요.');
  const people=qa('#persons .person').map(row=>{const [head,top,vest,manual]=qa('select',row).map(s=>s.value);return {head:head||'판독불가',top:top||'판독불가',vest:vest||'불명',manual}});
  test(people.length,'사람별 판독값을 추가하거나 이 사진을 제외해 주세요.');
  const source=state.rows[editorIndex];settings();
@@ -4177,12 +4215,12 @@ async function reviewWorkbook(rows) {
     return {row,end};
   }
   const overview=sheet('검토 대장','사진별 검토 목록  ·  정산 제외',
-    '현재 출퇴근 인정 범위는 기준 시각 ±30분입니다. 후보가 겹치면 2차 분류결과에서 해당 사진의 근무를 선택하세요.',
-    ['작업 번호','촬영 일시','팀과 발신자','근무 후보','기준 시각과 차이','판독 인원','확인할 사항'],
+    '사진 시각과 발신자의 카톡 보고를 대조하세요. 보고 순서, 근무명과 시작·종료, 기준 시각 ±30분을 확인하세요.',
+    ['작업 번호','촬영 일시','팀과 발신자','보고와 판정','기준 시각과 차이','판독 인원','확인할 사항'],
     [14,21,25,22,22,14,50]);
   const detail=sheet('사진 대조','사진별 판독 내역  ·  정산 제외',
     '검토 대장의 작업 번호로 사진을 찾으세요. 같은 사람이 여러 사진에 나올 수 있어 복장별 인원은 사진마다 따로 표시합니다.',
-    ['작업 번호','검토 사진','촬영 일시와 발신자','근무 후보와 사유','안전모 / 상의와 인원','원본 파일명'],
+    ['작업 번호','검토 사진','촬영 일시와 발신자','보고와 검토 사유','안전모 / 상의와 인원','원본 파일명'],
     [14,34,23,40,29,40]);
   const media=[], anchors=[];
   async function picture(file,n) {
@@ -4205,7 +4243,7 @@ async function reviewWorkbook(rows) {
       team=[p.team||'팀 미확인',p.sender||'발신자 미확인'].join('\n'),
       choices=uniqText(String(p.clockChoices||'').split('/').map(s=>s.trim())),
       selected=[p.shift,p.side].filter(Boolean).join(' '),
-      shift=(p.reportMode==='카톡 본문'&&selected?'본문 대조\n'+selected:p.reportMode==='관리자 지정'&&selected?'직접 지정\n'+selected:choices.join('\n')||selected)||'미확정',
+      shift=(p.reportMode==='카톡 보고'?(messageLabel(p)||'보고 미연결')+'\n'+(selected||'미확정'):p.reportMode==='카톡 본문'&&selected?'본문 대조\n'+selected:p.reportMode==='관리자 지정'&&selected?'직접 지정\n'+selected:choices.join('\n')||selected)||'미확정',
       timing=p.exitStart&&p.targetTime?p.exitStart+' ~ '+p.targetTime:[p.targetTime,p.timeDelta].filter(Boolean).join('\n')||'—',
       count=p.people?.length?p.people.filter(v=>v.selected!=='제외').length+'명':'미확인';
     let error='';
