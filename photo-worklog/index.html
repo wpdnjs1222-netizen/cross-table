@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YKl6Yw7x/7emul/LKa7dP1FB9dyYAWN/JWZhrw2bJGc='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KRjg8gJMd6jW3M5tED1JpZ2zRresc03tMyXLFq4RCR4='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -326,7 +326,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
 <div class="row sectionHead"><h2><span>제1부</span>기준설정</h2><div class="flex"><a href="#photoAI" class="jumpAI"><svg aria-hidden="true"><use href="#key-ic"/></svg>AI · API 설정</a><span id="saved" class="fine" role="status"></span><button id="restore">설정 불러오기</button><input hidden id="jsonIn" type="file" accept=".json"><button id="save" class="outline"><svg><use href="#save-ic"/></svg>설정 저장</button></div></div>
 <div class="panel">
 <div class="row"><h3><svg><use href="#person-ic"/></svg>발신자별 고정 팀</h3><button id="addMap" class="small"><svg><use href="#plus-ic"/></svg>발신자 추가</button></div>
-<p class="hint">발신자별로 팀 이름에 <b>소방1</b>만 입력해도 됩니다. 2차 파일명에는 <b>소방1</b>이 들어가고, 3차에서 <b>소방1(업체명)</b> 시트를 자동으로 찾습니다.</p>
+<p class="hint">발신자별로 팀 이름에 <b>소방1</b>만 입력해도 됩니다. 2차 파일명에는 <b>소방1</b>이 들어가고, 3차에서 <b>소방1(업체명)</b> 시트를 자동으로 찾습니다. 동명이인은 팀을 구분해 등록하고 카톡 발신자나 본문에 팀명을 적어 주세요.</p>
 <datalist id="teamOptions"></datalist><datalist id="senderOptions"></datalist>
 <div class="scroll maps"><table><thead><tr><th>카톡 발신자</th><th>팀 이름</th><th>엑셀 시트 (선택)</th><th><i class="dot blue"></i>파란 조끼</th><th><i class="dot red"></i>빨간 조끼</th><th>삭제</th></tr></thead><tbody id="rowsMap"></tbody></table></div>
 <div id="mapWarn" class="error"></div>
@@ -468,7 +468,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
 <div class="drop" id="rawArea"><svg><use href="#folder-ic"/></svg><h3>카톡 원본 사진</h3><p>이곳에 ZIP을 놓거나 폴더를 선택하세요.<br>선택하면 변경될 사진명이 아래에 표시됩니다.</p>
 <div class="flex"><button class="primary" data-pick="rawZip">원본 ZIP 선택</button><button data-pick="rawFolder">폴더 선택</button></div></div></div>
 <input id="rawZip" type="file" accept=".zip" multiple hidden><input id="rawFolder" type="file" webkitdirectory multiple hidden>
-<p class="hint">1차는 API 키 없이 실행되며 내 컴퓨터의 원본은 그대로 둡니다. 저장하는 ZIP 속 사진명 앞에 <b>촬영일_발신자_팀명</b>을 붙입니다. 등록된 발신자는 기존 <b>발신자_촬영일</b> 형식도 됩니다. 전체 표시명이 등록돼 있으면 그대로 사용하고, 고정 팀 설정을 우선합니다.</p>
+<p class="hint">1차는 API 키 없이 실행되며 내 컴퓨터의 원본은 그대로 둡니다. 저장하는 ZIP 속 사진명 앞에 <b>촬영일_발신자_팀명</b>을 붙입니다. 등록된 발신자는 기존 <b>발신자_촬영일</b> 형식도 됩니다. 예를 들어 <b>02_소방1팀_홍길동_2026-12-14</b>에서는 정렬 번호를 빼고 발신자 ‘홍길동’과 팀 ‘소방1’을 읽습니다.</p>
 <div class="row runbar"><h3>1차 결과 <small>원본명과 변경 사진명</small></h3><button class="outline" id="saveFirst" disabled><svg><use href="#download-ic"/></svg>1차 정리 ZIP 저장</button></div>
 <div id="firstStatus" class="notice" role="status" hidden></div><div id="firstResults" hidden><div id="firstBody"></div><p class="fine">2차에서 저장한 ZIP을 그대로 선택하면 1차 기록과 사진을 대조합니다. 이름이 바뀐 사진만 다시 압축한 ZIP도 사용할 수 있습니다. 새 폴더나 ZIP을 선택하면 기존 1차 목록에 추가됩니다. 새로 시작하려면 ‘1차 자료 비우기’를 누르세요.</p></div>
 </div></section>
@@ -505,7 +505,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
    <div>[홍길동] [오후 5:20] 주간 마무리<br>[홍길동] [오후 5:21] 사진 5장</div>
    <div class="patternResult">마지막 퇴근 · 주간 5장</div>
   </div>
-  <p class="hint">사진을 먼저 올려도 됩니다. 나눠 보낸 사진은 해당 보고에 함께 연결합니다. 조출 마무리와 주간 시작을 따로 보내도 중간 보고로 제외합니다.</p>
+  <p class="hint">폴더명이 ‘02_소방1팀_홍길동’이어도 카톡의 [홍길동]과 연결합니다. 동명이인은 ‘소방1팀 주간 출근’처럼 팀명을 적어 주세요. 팀을 구분할 수 없으면 검토 대상으로 남습니다. 사진을 먼저 올리거나 나눠 보내도 됩니다. 조출 마무리와 주간 시작을 따로 보내도 중간 보고로 제외합니다.</p>
  </div>
  <div class="manualGrid" id="manualGrid">
   <div id="photoTarget" hidden>
@@ -899,12 +899,21 @@ function reportedWork(messages,keywords){
     if(cap.extra)continue;
     const options=cap.options.map(o=>({...o,label:o.shift+' '+o.side}));
     const row={sender:msg.sender,date:cap.date||'',source:msg.source,line:msg.line,count,options,issue:cap.blocked?cap.issue:'',label:options.map(o=>o.label).join(' / ')};
-    const key=JSON.stringify([row.sender,row.date]);
+    const identity=senderIdentity(row.sender);
+    const hints=reportTeamHints(msg.body);
+    const key=JSON.stringify([identity.key,row.date]);
     if(!sets.has(key))sets.set(key,[]);
-    sets.get(key).push(row);entries.push(row);
+    sets.get(key).push({row,team:teamParts(identity.team||hints[0]).key});entries.push(row);
   }
   const review=new Map();
-  for(const group of sets.values())dailyEdges(group).forEach((r,i)=>review.set(group[i],r));
+  for(const records of sets.values()){
+    const known=new Set(records.map(x=>x.team).filter(Boolean));
+    const buckets=group(records,x=>known.size>1?x.team:'');
+    for(const bucket of buckets.values()){
+      const rows=bucket.map(x=>x.row);
+      dailyEdges(rows).forEach((r,i)=>review.set(rows[i],r));
+    }
+  }
   return entries.map(r=>review.get(r));
 }
 
@@ -912,25 +921,46 @@ function bodyResolver(rows,settings) {
   const bySender=new Map(),labels=new Map(),photos=new Map(),reports=new Map(),ambiguous=new Set();
   const linked=new Map();
   const add=(store,key,item)=>{if(!store.has(key))store.set(key,[]);store.get(key).push(item)};
-  const normal=s=>String(s||'').normalize('NFC').replace(/[\u200b-\u200f\ufeff]/g,'').trim().replace(/\s+/g,' ');
+  const teams=new Map(),unresolved=new Map(),pastedIssues=new Map(),fixedTeams=new Map();
+  for(const [display,m] of settings.map){
+    const who=senderIdentity(display,m.team||m.sheet);
+    const team=teamParts(m.team||m.sheet||who.team).key;
+    if(!team)continue;
+    if(!fixedTeams.has(who.key))fixedTeams.set(who.key,new Set());
+    fixedTeams.get(who.key).add(team);
+  }
   function alias(display,sender){
-    const key=normal(display);
+    const key=senderKey(display);
     if(!key)return;
-    if(!labels.has(key))labels.set(key,sender);
-    else if(labels.get(key)!==sender)labels.set(key,null);
+    if(!labels.has(key))labels.set(key,new Set());
+    labels.get(key).add(sender);
+  }
+  function resolveSender(display,body=''){
+    const ident=senderIdentity(display);
+    const candidates=[...(labels.get(ident.key)||labels.get(senderKey(display))||[])];
+    if(!candidates.length)return {candidates,issue:'발신자에 해당하는 사진 확인 필요'};
+    const hints=reportTeamHints(body,candidates.map(x=>teams.get(x)).filter(Boolean));
+    if(ident.team)hints.push(ident.team);
+    const matches=candidates.filter(x=>hints.every(h=>sameTeam(h,teams.get(x))));
+    if(matches.length===1&&(hints.length||!(fixedTeams.get(ident.key)?.size>1)))
+      return {sender:matches[0],candidates};
+    const issue=!matches.length?'발신자·본문·사진의 팀명이 일치하지 않습니다. 팀명을 확인하세요.':
+      '동명이인 · 발신자 또는 본문에 팀명을 추가해 주세요.';
+    return {candidates,issue,outside:!matches.length&&new Set(hints.map(t=>teamParts(t).key)).size===1};
   }
   for(const r of rows){
     // 수동 지정하거나 제외한 사진도 기존 순번을 유지한다.
     if(!r.sender)continue;
     if(!bySender.has(r.sender)){
       const registered=settings.map.get(r.sender);
-      const team=teamShort(registered?.team||registered?.sheet||r.prepTeam||'');
+      const expected=registered?.team||registered?.sheet||r.prepTeam||'';
+      const identity=senderIdentity(r.sender,expected),team=teamShort(expected||identity.team);
       bySender.set(r.sender,new Set());
+      teams.set(r.sender,team);
+      alias(identity.person,r.sender);
       alias(r.sender,r.sender);
-      const parts=r.sender.split(/\s+/);
-      // ‘모듈팀 홍길동’과 ‘홍길동’은 같은 팀에서 한 사람으로 특정되는 경우에만 연결한다.
-      if(team&&parts.length>1&&sameTeam(team,parts[0]))alias(parts.slice(1).join(' '),r.sender);
-      else if(team)alias(team+' '+r.sender,r.sender);
+      if(team)alias(team+' '+identity.person,r.sender);
+      if(r.prepSenderRaw)alias(r.prepSenderRaw,r.sender);
     }
     const day=r.prepDay||r.day||r.splitDay||'';
     bySender.get(r.sender).add(day);
@@ -941,7 +971,7 @@ function bodyResolver(rows,settings) {
   const pasted=new Map(),pasteAmbiguous=new Set();
   for(const [input,typed] of [[settings.messages,false],[settings.pasted,true]]){
    for(const {msg,cap,count,explicit} of chatBatches(input,settings.keywords)){
-    const sender=labels.get(normal(msg.sender));
+    const {sender,candidates,issue,outside}=resolveSender(msg.sender,msg.body);
     if(cap.extra){
       const dates=sender?[...bySender.get(sender)].filter(d=>!cap.date||cap.date===d):[];
       if(dates.length===1&&validDay(dates[0]))add(typed?pasted:reports,keyOf(sender,dates[0]),{
@@ -950,7 +980,13 @@ function bodyResolver(rows,settings) {
       continue;
     }
     if(!sender){
-      if(!cap.blocked)unused.push({sender:msg.sender,date:cap.date,label:cap.label,line:msg.line,issue:'발신자에 해당하는 사진 확인 필요'});
+      if(!cap.blocked)unused.push({sender:msg.sender,date:cap.date,label:cap.label,line:msg.line,issue});
+      for(const candidate of candidates)for(const d of bySender.get(candidate)){
+        if(!cap.date||d===cap.date||d.slice(5)===cap.date){
+          const key=keyOf(candidate,d),store=typed?pastedIssues:unresolved;
+          if(!outside||!store.has(key))store.set(key,{issue,outside});
+        }
+      }
       continue;
     }
     const days=[...bySender.get(sender)].filter(d=>!cap.date||d===cap.date||d.slice(5)===cap.date);
@@ -980,7 +1016,7 @@ function bodyResolver(rows,settings) {
   }
   const written=new Map();
   for(const item of settings.written?.values()||[]){
-    const sender=labels.get(normal(item.sender));
+    const sender=bySender.has(item.sender)?item.sender:resolveSender(item.sender).sender;
     if(!sender){
       unused.push({sender:item.sender,date:item.day,issue:'수동 본문 · 발신자 확인 필요'});continue;
     }
@@ -1005,10 +1041,14 @@ function bodyResolver(rows,settings) {
     const duplicate=ordered.some((r,i)=>r.order&&ordered[i-1]?.order===r.order);
     const allSized=source.length>0&&source.every(x=>x.count>0||x.mid);
     const uncertain=ordered.some(r=>!r.skip&&(r.combined||r.document));
-    const common=((!written.has(key)&&pasteAmbiguous.has(key))||(!manual&&ambiguous.has(key)))?'촬영일이 여러 날입니다. 카톡 날짜 구분선을 포함하거나 본문에 날짜를 적어 주세요.':
+    const problem=written.has(key)?null:pastedIssues.get(key)||(!manual&&unresolved.get(key));
+    // 같은 날 다른 팀의 보고까지 붙여넣은 경우, 팀이 일치하는 보고만 사용한다.
+    const senderIssue=problem&&(!problem.outside||!source.length)?problem.issue:'';
+    const unclearDate=(!written.has(key)&&pasteAmbiguous.has(key))||(!manual&&ambiguous.has(key));
+    const common=senderIssue||(unclearDate?'촬영일이 여러 날입니다. 카톡 날짜 구분선을 포함하거나 본문에 날짜를 적어 주세요.':
       duplicate?'사진 순번 중복 · 사진 확인에서 순번을 수정하세요.':
       uncertain&&!single&&!allSized?'합본·서류 의심 사진을 먼저 확인하세요.':
-      !source.length?'해당 발신자와 촬영일에 연결할 보고가 없습니다.':'';
+      !source.length?'해당 발신자와 촬영일에 연결할 보고가 없습니다.':'');
     const mismatch=ordered.length!==expected;
     const unclear=mismatch&&!single&&(!allSized||expected>ordered.length);
     const difference=expected>ordered.length?'보고에 해당하는 사진 '+(expected-ordered.length)+'장 부족 · 사진과 보고 순서를 확인하세요.':
@@ -1224,44 +1264,24 @@ function bodyResolver(rows,settings) {
     const original=tail&&!number?tail+ext:'';
     return {day:dt,sender,team,original,order:number?+number[1]:0};
   }
-  // 폴더 정렬용 번호와 공백 대신 넣은 밑줄만 허용한다. 동명이거나 서로 다른 묶음이 합쳐지면 보류한다.
-  function folderAliases(files,configured,warnings){
-    const candidates=new Map(),claimed=new Map(),aliases=new Map();
-    const shown=s=>s.replace(/[_\s]+/g,' ').trim();
-    for(const sender of configured)seq(candidates,shown(sender)).push(sender);
-    const sources=unique(files.map(f=>(f.preparedMeta||manualName(f.name))?.sender).filter(Boolean));
-    for(const raw of sources){
-      if(configured.has(raw)||!raw.includes('_'))continue;
-      const names=unique([shown(raw),shown(raw.replace(/^\d{1,3}_/,''))].flatMap(v=>candidates.get(v)||[]));
-      if(names.length===1)seq(claimed,names[0]).push(raw);
-      else if(names.length>1)warnings.push('‘'+raw+'’와 일치하는 고정 팀에 등록한 발신자가 여러 명이라 자동 연결하지 않았습니다.');
-    }
-    const supplied=new Set(sources);
-    for(const [name,origins] of claimed){
-      if(origins.length!==1||supplied.has(name)){
-        warnings.push('‘'+name+'’에 해당하는 발신자 설정이나 사진 묶음이 여러 개라 이름을 합치지 않았습니다.');continue;
-      }
-      const raw=origins[0];
-      aliases.set(raw,name);
-      warnings.push('1차 발신자 ‘'+raw+'’ → 등록 발신자 ‘'+name+'’ 연결 · 폴더 번호와 밑줄 대조');
-    }
-    return aliases;
-  }
   // 이전 호출 방식의 두 번째 인수에 대화 파일이 들어와도 열지 않는다.
   async function load(photoFiles,senders=[],legacySenders) {
     const warnings=[],rows=[],seen=new Map(),used=new Map(),ids=new Set();
-    const configured=new Set(Array.from(legacySenders??senders??[]).filter(s=>typeof s==='string'&&s.trim()).map(s=>norm(s.trim())));
-    const aliases=folderAliases(photoFiles,configured,warnings);
-    const known=new Set(configured);
-    for(const f of photoFiles){
-      const meta=f.preparedMeta||manualName(f.name);
-      if(meta)known.add(aliases.get(meta.sender)||meta.sender);
+    const registered=Array.from(legacySenders??senders??[],x=>typeof x==='string'?{sender:norm(x.trim())}:x).filter(x=>x?.sender);
+    const known=new Set(registered.map(x=>x.sender));
+    const metas=new Map(Array.from(photoFiles,f=>[f,f.preparedMeta||manualName(f.name)]));
+    const lookup=senderDirectory(metas.values(),registered),changes=new Set();
+    for(const meta of metas.values())if(meta){
+      const entry=lookup(meta.sender,meta.team);
+      known.add(entry.sender);
+      if(entry.sender!==meta.sender)changes.add('1차 발신자 ‘'+meta.sender+'’ → ‘'+entry.sender+'’ · '+meta.team);
     }
+    warnings.push(...changes);
     for(const {file,name,folder,label,stem,folderConflict} of list(photoFiles,warnings,known)){
-      const meta=file.preparedMeta||manualName(name);
+      const meta=metas.get(file),identity=meta&&lookup(meta.sender,meta.team);
       let order=meta?meta.order||0:Number(stem.match(/^(\d{1,8})(?!\d)/)?.[1]||0);
-      let sender=meta?(aliases.get(meta.sender)||meta.sender):folder;
-      let conflict=folderConflict,tags=meta?(meta.original||'').replace(imageExt,''):stem;
+      let sender=identity?.sender||folder;
+      let conflict=folderConflict||identity?.issue||'',tags=meta?(meta.original||'').replace(imageExt,''):stem;
       if(!meta){
         if(/^\d{4}[-.]?\d{2}[-.]?\d{2}_[^_]*_/.test(stem))conflict='파일명의 촬영일·발신인·팀명을 확인하세요.';
         else try{
@@ -1283,6 +1303,7 @@ function bodyResolver(rows,settings) {
       if(meta){
         Object.assign(row,{prepDay:meta.day,prepSender:sender,prepTeam:meta.team,prepName:name});
         if(meta.sender!==sender)row.prepSenderRaw=meta.sender;
+        if(identity.registeredAs&&identity.registeredAs!==sender)row.registeredAs=identity.registeredAs;
       }
       rows.push(row);
     }
@@ -3147,6 +3168,86 @@ function sameTeam(left,right){
  const a=teamParts(left),b=teamParts(right);
  return !!a.key&&a.key===b.key&&(!a.company||!b.company||a.company===b.company);
 }
+// 정렬 번호는 팀명·발신자 앞에서만 제거한다. 이름과 직책의 일부는 임의로 생략하지 않는다.
+function senderText(s){
+ return String(s||'').normalize('NFC').replace(/[\u200b-\u200f\ufeff]/g,'').trim().replace(/\s+/g,' ');
+}
+function senderKey(s){return senderText(s).replace(/[_\s]+/g,' ')}
+function explicitTeam(token){
+ const t=token.replace(/^\[([^\]]+)\]$/,'$1');
+ if(/^(?:미정|미등록|미지정|전체|소속|기타|미확인|공통|각|해당)팀$/.test(t))return '';
+ if(/^[가-힣A-Za-z0-9-]{1,25}팀(?:\d{1,4})?$/.test(t)||/^[가-힣A-Za-z-]{1,25}\d{1,4}$/.test(t)&&teamRule(t))
+  return teamShort(t);
+ return '';
+}
+function senderIdentity(value,expected=''){
+ const raw=senderText(value),text=raw.replace(/^\d{1,3}[_\s]+/,'');
+ const m=text.match(/^(\[[^\]]+\]|[^_\s]+)[_\s]+(.+)$/);
+ if(m){
+  const label=m[1].replace(/^\[([^\]]+)\]$/,'$1');
+  const team=explicitTeam(label)||(expected&&sameTeam(label,expected)?teamShort(expected):'');
+  if(team){
+   const person=senderText(m[2]);
+   return {raw,team,person,key:senderKey(person)};
+  }
+ }
+ return {raw,team:'',person:raw,key:senderKey(raw)};
+}
+// 1차 원본 폴더와 기존 ZIP의 표기를 같은 규칙으로 대조한다. 동명이인은 팀을 내부 구분에 남긴다.
+function senderDirectory(sources,registered){
+ const groups=new Map(),items=new Map();
+ function add(value,entry){
+  const {sender,team,sheet}=value,declared=team||sheet||'';
+  if(!sender)return;
+  const identity=senderIdentity(sender,declared),hint=declared||identity.team;
+  if(!groups.has(identity.key))groups.set(identity.key,{fixed:[],teams:new Map()});
+  const g=groups.get(identity.key);
+  if(hint)g.teams.set(teamParts(hint).key,teamShort(hint));
+  const row={...identity,hint,g};
+  if(entry)g.fixed.push(row);
+  else items.set(keyOf(sender,declared),row);
+ }
+ for(const reg of registered)add(typeof reg==='string'?{sender:reg}:reg,true);
+ for(const src of sources)if(src)add(src,false);
+ // 예전 '번호_표시명' 폴더는 고정 발신자가 정확히 한 명일 때만 연결한다.
+ for(const row of items.values()){
+  if(!row.team&&!row.g.fixed.length&&/^\d{1,3}_/.test(row.raw)){
+   const other=groups.get(senderKey(row.raw.replace(/^\d{1,3}_/,'')));
+   if(other?.fixed.length===1&&(!row.hint||!other.fixed[0].hint||sameTeam(row.hint,other.fixed[0].hint))){
+    row.g=other;row.person=other.fixed[0].person;
+   }
+  }
+ }
+ const out=new Map();
+ for(const [id,r] of items){
+  const {fixed,teams}=r.g;
+  const exact=fixed.filter(f=>f.raw===r.raw);
+  const matches=fixed.filter(f=>!f.hint||!r.hint||sameTeam(f.hint,r.hint));
+  const choice=exact.length===1?exact:matches;
+  const reg=choice.length===1?choice[0]:null;
+  const team=teamShort(r.hint||reg?.hint||''),many=teams.size>1;
+  const clash=r.team&&r.hint&&!sameTeam(r.team,r.hint)||reg?.hint&&team&&!sameTeam(reg.hint,team);
+  let issue=clash?'발신자에 적힌 팀명과 사진 또는 고정 팀이 다릅니다.':
+    choice.length>1?'같은 이름의 고정 발신자가 여러 명입니다. 팀명과 등록 내용을 확인하세요.':
+    many&&!team?'동명이인 · 발신자 앞에 팀명을 적어 주세요.':'';
+  let sender=many&&team?team+' '+r.person:r.person;
+  if(sender.length>60)sender=r.raw;
+  if(issue)sender=r.raw;
+  out.set(id,{sender,team,registeredAs:reg?.raw||'',issue});
+ }
+ return (sender,team='')=>out.get(keyOf(sender,team))||{sender,team,issue:''};
+}
+// 대화의 팀명은 발신자 후보를 좁히는 용도로만 쓴다. 사진의 고정 팀을 덮어쓰지 않는다.
+function reportTeamHints(body,known=[]){
+ const teams=new Map();
+ const words=senderText(body).replace(/([가-힣A-Za-z])\s+(\d{1,4})\s*팀(?=$|[^가-힣A-Za-z0-9])/g,'$1$2팀')
+  .split(/[^가-힣A-Za-z0-9-]+/).filter(Boolean);
+ for(const word of words){
+  const team=explicitTeam(word)||known.find(t=>t&&sameTeam(t,word));
+  if(team)teams.set(teamParts(team).key,team);
+ }
+ return [...teams.values()];
+}
 function resolveTeamSheet(label,names){
  const id=teamParts(label);
  if(!id.key)return '';
@@ -3552,7 +3653,7 @@ const transferIO=(()=>{
   const int=(n,lo=1,hi=99999999)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
   const safeId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(s)&&!Object.hasOwn(Object.prototype,s);
   const textKeys={photoHold:512,holdRoles:100,reportSource:12,reviewName:512,rosterText:200,rosterWarning:200,id:96,sender:150,team:100,sheet:100,hash:128,filename:512,name:512,day:10,dayType:2,dayOverride:2,clock:5,
-    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,exitStart:5,reportAction:20,reportPos:8,reportSize:8,reportDate:10,reportLabel:128,reportBasis:40,prepDay:10,prepSender:150,prepTeam:100,timeDelta:12,clockChoices:150};
+    shift:12,side:12,trade:20,note:1500,status:30,reportTeam:100,reportMode:20,targetTime:5,exitStart:5,reportAction:20,reportPos:8,reportSize:8,reportDate:10,reportLabel:128,reportBasis:40,prepDay:10,prepSender:150,prepSenderRaw:150,prepTeam:100,timeDelta:12,clockChoices:150};
   const personKeys={head:20,top:20,vest:20,manual:20,selected:20,trade:100,rule:200};
   const fields=(obj,spec)=>Object.fromEntries(Object.entries(spec).map(([k,max])=>[k,clean(obj?.[k],max)]));
   const message=(s)=>clean(s,300).replace(/</g,'＜').replace(/>/g,'＞');
@@ -4126,7 +4227,15 @@ function displayRanges(ranges){
  previewTime();
 }
 function getMap(){
- return qa('#rowsMap tr').map(tr=>{const [sender,team,sheet,blue,red]=qa('input,select',tr).map(x=>x.value.normalize('NFC').trim());return {sender,team,sheet,blue,red}}).filter(r=>r.sender||r.team||r.sheet||r.blue||r.red);
+ const rows=qa('#rowsMap tr').map(tr=>{const [sender,team,sheet,blue,red]=qa('input,select',tr).map(x=>x.value.normalize('NFC').trim());return {sender,team,sheet,blue,red}}).filter(r=>r.sender||r.team||r.sheet||r.blue||r.red);
+ // 동명이인을 이름만으로 두 번 등록한 경우 서로 다른 고정 팀이 명확해야 구분된다.
+ for(const [sender,entries] of group(rows,r=>r.sender)){
+  if(!sender||entries.length<2||senderIdentity(sender).team)continue;
+  const teams=entries.map(r=>teamParts(r.team||r.sheet));
+  if(teams.every(t=>t.key)&&new Set(teams.map(t=>t.key)).size===entries.length)
+   entries.forEach((r,i)=>{r.sender=teams[i].short+' '+sender});
+ }
+ return rows;
 }
 let specialDays=new Map();
 function dayBadge(type){
@@ -4160,16 +4269,18 @@ function settings(strict=true){
  for(const r of entries){
   let {sender,team,sheet}=r;team=team||sheet;sheet=sheet||team;
   if(!sender){issue='발신자 이름이 비어 있습니다.';continue}
-  if(map.has(sender))issue='발신자 ‘'+sender+'’가 중복됩니다. 한 팀에만 연결해 주세요.';
+  if(map.has(sender))issue='발신자 ‘'+sender+'’가 중복됩니다. 동명이인이면 각 행에 서로 다른 팀을 지정하세요.';
   const k=teamShort(team),dest=targetLabel(team,sheet);
   if(k&&teams.has(k)&&!sameTeam(teams.get(k),dest))issue=k+'에 서로 다른 시트가 지정되었습니다.';
   if(dest&&aliases.has(dest)&&!sameTeam(aliases.get(dest),team))issue=dest+' 시트에 서로 다른 팀이 지정되었습니다.';
   map.set(sender,{...r,team,sheet:dest});
   if(k){if(!teams.has(k)||teamParts(dest).company)teams.set(k,dest);aliases.set(dest,team)}
  }
- // 1차에서 폴더의 정렬용 번호까지 등록한 경우에도 기존 팀·시트·직종을 그대로 사용한다.
- for(const row of state.rows)if(row.prepSenderRaw&&row.sender===row.prepSender&&map.has(row.prepSenderRaw)&&!map.has(row.sender)){
-   map.set(row.sender,{...map.get(row.prepSenderRaw),sender:row.sender});
+ // 기존 설정의 직종, 업체명과 시트 연결을 새 발신자 표기에도 적용한다.
+ for(const row of state.rows){
+  const source=row.registeredAs||row.prepSenderRaw;
+  if(source&&row.sender===row.prepSender&&map.has(source)&&!map.has(row.sender))
+   map.set(row.sender,{...map.get(source),sender:row.sender});
  }
  if(strict)test(!issue,issue);
  const w=+$('width').value,h=+$('height').value;
@@ -4605,7 +4716,10 @@ function bindFiles(){
  $('firstImportWarnings').hidden=!state.photoWarnings.length;
  $('firstImportWarnings').textContent=state.photoWarnings.join('\n');
  const byName=state.photos.filter(f=>f.preparedByName),info=$('firstImportInfo');
- const details=uniq(byName.map(f=>[f.preparedMeta.day,f.preparedMeta.team,f.preparedMeta.sender].join(' · ')));
+ const details=uniq(byName.map(f=>{
+  const {day,team,sender}=f.preparedMeta;
+  return [day,team,senderIdentity(sender,team).person].join(' · ');
+ }));
  info.hidden=!byName.length;
  info.textContent=byName.length?'사진명으로 '+byName.length+'장 불러옴 · '+details.slice(0,2).join(' / ')+(details.length>2?' 외 '+(details.length-2)+'개 묶음':'')+
   '\n폴더기록.json이 없어 이 사진들은 1차 원본과 대조하지 못했습니다. 촬영일·발신자·팀을 확인하세요.':'';
@@ -4625,7 +4739,11 @@ function restoreRows(data){
  if(state.kept.size){
   for(const r of data.rows){
    const old=state.kept.get(r.file);
-   if(old&&old.hash===r.hash)Object.assign(r,old,{id:r.id});
+   if(old&&old.hash===r.hash){
+    const links={id:r.id,prepSender:r.prepSender,prepSenderRaw:r.prepSenderRaw,registeredAs:r.registeredAs};
+    if(r.prepSender)Object.assign(links,{sender:r.sender,order:r.order,conflict:r.conflict});
+    Object.assign(r,old,links);
+   }
   }
  }
  return data;
@@ -4716,8 +4834,10 @@ function discover(){
  $('senderOptions').innerHTML=names.map(n=>'<option value="'+esc(n)+'"></option>').join('');
  const props=new Map();
  for(const r of state.rows)if(r.prepTeam&&r.sender){
-    if(!props.has(r.sender))props.set(r.sender,new Set());
-    props.get(r.sender).add(r.prepTeam);
+    for(const label of [r.sender,r.registeredAs].filter(Boolean)){
+     if(!props.has(label))props.set(label,new Set());
+     props.get(label).add(r.prepTeam);
+    }
  }
  const suggestion=sender=>props.get(sender)?.size===1?[...props.get(sender)][0]:'';
  for(const tr of qa('#rowsMap tr')){
@@ -4742,7 +4862,7 @@ async function previewMatches(){
  applyPendingChat();
  const conf=settings(),rule=reportRules();
  progress('발신자와 고정 팀을 확인하고 있습니다.');
- const data=state.loaded?{rows:state.rows}:restoreRows(await PhotoInput.load(state.photos,[...conf.map.keys()]));
+ const data=state.loaded?{rows:state.rows}:restoreRows(await PhotoInput.load(state.photos,[...conf.map.values()]));
  const resolve=bodyResolver(data.rows,{...conf,messages:state.messages,keywords:rule.keywords});
  const reports=reportedWork(state.messages,rule.keywords).filter(r=>!r.issue&&!r.mid).map(r=>({
    ...r,label:(r.edge?r.edge+' · ':'')+r.label+(r.count?' · '+r.count+'장':'')
@@ -4761,7 +4881,7 @@ async function previewMatches(){
 }
 async function readPhotos(){
  if(state.loaded)return;
- const data=restoreRows(await PhotoInput.load(state.photos,getMap().map(m=>m.sender)));
+ const data=restoreRows(await PhotoInput.load(state.photos,getMap()));
  state.kept.clear();
  Object.assign(state,{rows:data.rows,senders:data.senders,readWarnings:data.warnings,loaded:true});
  showReadNotes();discover();
@@ -5623,41 +5743,21 @@ const PrepIO=(()=>{
   }
   return rows;
  }
- // 미등록 발신자는 이름 맨 앞에 팀 표기가 하나만 분명할 때 폴더에서 제안한다.
- function senderTeam(sender){
-  const parts=String(sender||'').trim().split(/\s+/);
-  const head=parts[0].replace(/^\[([^\]]+)\]$/,'$1');
-  if(!/^[가-힣a-zA-Z\d-]{1,25}팀(?:\d{1,4})?$/.test(head)||/^(?:미정|미등록|미지정|전체|소속|기타|미확인|공통)팀$/.test(head))return '';
-  if(parts.slice(1).some(s=>/팀(?:\d{1,4})?$/.test(s)))return '';
-  return teamShort(head);
- }
  // 밑줄을 쓰는 이름이어도 구분자가 섞이지 않게 저장한다. 카톡 원본명은 그대로 붙인다.
  const labelToken=s=>s.replaceAll('%','%25').replaceAll('_','%5F');
  const copyName=(day,sender,team,filename)=>[day,labelToken(sender),labelToken(team),filename].join('_');
  function organize(rows,mappings){
    const bySender=group(mappings,r=>r.sender);
-   const prefixes=new Map();
-   for(const {sender} of rows){
-     if(!sender||!senderTeam(sender))continue;
-     const parts=sender.split(/\s+/),who=parts.slice(1).join(' ');
-     if(!prefixes.has(who))prefixes.set(who,new Set());
-     prefixes.get(who).add(parts[0]);
-   }
-   // 등록된 전체 카톡 표시명이 우선이다. 팀명이 앞에 붙은 폴더도 등록된 이름으로 연결한다.
+   const lookup=senderDirectory(rows,mappings);
    rows=rows.map(r=>{
-     if(!r.sender||bySender.has(r.sender))return r;
-     const parts=r.sender.split(/\s+/),short=parts.slice(1).join(' ');
-     if(!short||prefixes.get(short)?.size>1)return r;
-     const fixed=bySender.get(short)?.[0];
-     const hint=senderTeam(r.sender);
-     if(fixed&&(hint||sameTeam(parts[0],fixed.team||fixed.sheet)))return {...r,sender:short};
-     if(hint&&parts.length===2)return {...r,sender:short,folderTeam:hint};
-     return r;
+     if(!r.sender)return r;
+     const id=lookup(r.sender,r.team||'');
+     return {...r,sender:id.sender,registeredAs:id.registeredAs,folderTeam:id.team,error:r.error||id.issue};
    });
    const paths=new Map,byHash=group(rows.filter(r=>r.hash),r=>r.hash);
    return rows.map((r,i)=>{
-    const entries=bySender.get(r.sender)||[],fixed=entries[0]?.team||entries[0]?.sheet||'';
-    const inferred=!fixed&&entries.length<2?(r.folderTeam||senderTeam(r.sender)):'';
+    const entries=bySender.get(r.registeredAs||r.sender)||[],fixed=entries[0]?.team||entries[0]?.sheet||'';
+    const inferred=!fixed&&entries.length<2?r.folderTeam:'';
     const team=teamShort(fixed||inferred),name=team&&r.day&&r.sender?copyName(r.day,r.sender,team,r.filename):'';
     let note=r.error||(entries.length>1?'발신자 중복 등록':!team?'팀 지정 필요':!good(team)||team.length>50?'고정 팀 이름 확인 필요':!good(name)?'저장할 사진명이 너무 길거나 사용할 수 없는 기호가 있습니다.':'');
     let path='';
@@ -5915,7 +6015,7 @@ function firstRefresh(){
    const team=teamShort(field.value);
    if(!team||/[<>:"/\\|?*]/.test(team)){toast('팀 이름을 확인해 주세요.');field.focus();return}
    if(!getMap().length)$('rowsMap').replaceChildren();
-   const tr=qa('#rowsMap tr').find(tr=>tr.querySelector('input').value.normalize('NFC').trim()===p.sender)||mapAdd({sender:p.sender,team}).closest('tr');
+   const tr=qa('#rowsMap tr').find(tr=>tr.querySelector('input').value.normalize('NFC').trim()===(p.registeredAs||p.sender))||mapAdd({sender:p.sender,team}).closest('tr');
    const [,teamInput,sheet]=qa('input',tr);
    if(teamInput.value.trim()!==team&&sheet.value.trim()&&!sameTeam(team,sheet.value.trim()))sheet.value='';
    teamInput.value=team;teamInput.dispatchEvent(new Event('input',{bubbles:true}));
