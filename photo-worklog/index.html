@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N23D7Tz1laHErJckhL8Tl5cSnvk8vbuZggpwMRxqpwo='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SdjRLrArHarXB2diRhP0/mz2ylYkm38cxSkPJ690c9Q='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -552,7 +552,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
 <b>출근 2명 + 3명, 퇴근 5명</b>　5명을 한 번만 입력합니다. 퇴근이 4명이면 사진은 배치하고 해당 인원 칸은 비운 뒤 1명 차이를 표시합니다.</div>
 <details><summary>야간·휴일·추가 증빙 처리 기준</summary>
 <p class="hint">야간은 팀 시트의 철야 아래 74~89행이 비어 있을 때 사진 칸과 인원 칸을 만듭니다. 야간 인원은 ‘증빙 인원’에서 확인하세요. 갑지 수식은 유지합니다.</p>
-<p class="hint">휴일, 원본에 맞는 칸이 없는 사진, 기존 값이나 수식을 보호해야 하는 사진은 ‘추가 증빙’에 넣고 합산에 포함합니다. 돌관비 주간과 2차 검토용 사진은 제외합니다. 같은 파일이 중복된 경우에는 파일 대조 단계에서 보류합니다.</p></details>
+<p class="hint">휴일, 원본에 맞는 칸이 없는 사진, 기존 값이나 수식을 보호해야 하는 사진은 ‘추가 증빙’에 넣고 합산에 포함합니다. 2차 검토용 사진은 제외합니다. 같은 파일이 중복된 경우에는 파일 대조 단계에서 보류합니다.</p></details>
 <div id="dayWarning" class="dateStop" role="alert" hidden></div>
 <div id="secondMessages" role="status"></div>
 <div id="linkArea"></div>
@@ -578,7 +578,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
 <div class="row"><label class="check"><input id="auditConsent" type="checkbox" autocomplete="off">검토 자료 전송 및 API 이용료 발생 가능성에 동의합니다.</label>
 <button id="auditAsk" class="outline" disabled>AI 결과 검토 요청</button></div><div role="status" id="auditReply"></div></details>
 <div id="excelAudit"></div><div id="ledger" class="scroll"></div>
-<p class="fine bottom">평일 REV1 전용입니다. 돌관비 주간은 증빙에서 제외합니다. 팀 시트에 넣을 수 없는 직종, 원본과 수식·표기가 맞지 않는 경우, 한 칸에 4장을 초과한 사진과 휴일 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
+<p class="fine bottom">평일 REV1 전용입니다. 주간 사진도 양식의 주간 칸에 넣습니다. 왼쪽(출근)과 오른쪽(퇴근)의 근무 표기는 따로 읽으며, 퇴근 칸의 표기가 다르면(예: 조출 출근 · 주간 퇴근) 그 출근자의 퇴근 사진을 넣습니다. 팀 시트에 넣을 수 없는 직종, 원본과 수식·표기가 맞지 않는 경우, 한 칸에 4장을 초과한 사진과 휴일 사진은 ‘추가 증빙’에 넣습니다. 전체 집계는 ‘증빙 인원’에서 확인하세요.</p>
 </div></section>
 <footer>© 2026 기록관리도구R / 류제원 · 출처 표기 시 공유 가능</footer>
 </main>
@@ -1122,7 +1122,8 @@ function bodyResolver(rows,settings) {
    }else problems.add('근무 구분과 시작·종료의 연결이 불분명합니다.');
    const singleKind=events.every(e=>e.kind===events[0].kind);
    const bare=events.length===1&&work.trim().replace(/[.!。]+$/,'').trim()===events[0].word;
-   const chatter=singleKind&&!bare&&!/(?:사진|증빙|보고|\d+\s*명|정정|취소|수정|누락)/.test(src);
+   // 팀 이름과 함께 적은 출퇴근(예: 덕트2팀 출근)은 잡담이 아니라 근무명이 빠진 보고로 보고, 담당자 확인으로 넘긴다.
+   const chatter=singleKind&&!bare&&!/(?:사진|증빙|보고|\d+\s*명|정정|취소|수정|누락|[가-힣0-9A-Za-z]팀(?:\s|$))/.test(src);
    return {options,chatter,team:'',date:dates.size===1?[...dates][0]:'',blocked:!!problems.size,issue:[...problems].join(' · '),
      label:events.map(e=>e.word===e.label?e.label:e.word+'('+e.label+')').join(' ').slice(0,85)};
  }
@@ -1541,10 +1542,16 @@ function bodyResolver(rows,settings) {
           const qty = cells.get(cell);
           const formula = !!tag(qty, 'f');
           const shared = [];
+          // 왼쪽(출근)과 오른쪽(퇴근)의 근무 표기는 따로 읽는다. 퇴근 칸의 표기가 출근 칸과 다르면
+          // (예: 조출 출근 · 주간 퇴근) 그 출근자의 퇴근 사진을 받는 칸으로 본다.
+          let exit = '';
           for (const [side,a,,workCol,roleCol,countCol] of fields) {
             const label=shiftName(val(workCol+line)),job=compact(val(roleCol+line));
             const caption=compact(val(countCol+line)).replace(/[：:]$/,'');
-            if (label && label!==shift) shared.push(side+' 시간대 표기 불일치');
+            if (label && label!==shift) {
+              if (side==='퇴근' && shifts.some(([name])=>name===label)) exit = label;
+              else shared.push(side+' 시간대 표기 불일치');
+            }
             if (job && job!==trade) shared.push(side+' 직종 표기 불일치');
             if (caption && !/^(?:(?:투입|작업|출근|퇴근)?인원수?(?:\(명\))?|명)$/.test(caption)) shared.push(side+' 인원 표기 확인');
             const marks=[val(a+line),val(a+'1'),val(a+'9')].map(direction).filter(Boolean);
@@ -1564,7 +1571,7 @@ function bodyResolver(rows,settings) {
             if (!linked) warning.push(refs.length === 1 && refs[0].trade !== trade ?
               '갑지와 사진대지 직종 불일치' : '갑지 직종·시간대 연결 확인');
             team.slots[[trade,shift,side].join('|')] = {
-              slot, cell, write: !warning.length, warning
+              slot, cell, write: !warning.length, warning, ...(side==='퇴근'&&exit?{exit}:{})
             };
             for (const msg of warning) if (!team.warnings.includes(msg)) team.warnings.push(msg);
           }
@@ -3259,6 +3266,12 @@ function failed(p,note){
 async function arrange(plans,settings,progress){
   const items=[],check=new Map,used=new Map,external=settings.external?group(settings.external,f=>f.name.normalize('NFC')):null;
   const ordered=plans.filter(p=>!p.skip).sort((a,b)=>a.order-b.order||a.task-b.task);
+  // 같은 날 같은 팀·발신자의 첫 출근 근무. 퇴근 사진을 넣을 줄을 정할 때 쓴다.
+  const starts=new Map;
+  for(const q of ordered){
+    const who=keyOf(q.day,q.team,q.sender);
+    if(q.name&&q.side==='출근'&&!starts.has(who))starts.set(who,q.shift);
+  }
   for(const p of ordered){
     if(!p.name){items.push(failed(p,p.note));continue}
     try{
@@ -3273,9 +3286,16 @@ async function arrange(plans,settings,progress){
       const team=settings.teams[d.team];test(team,'엑셀에서 지정한 팀 시트를 찾지 못했습니다.');
       const image=settings.preview?{}:await Vision.jpeg(file,1800);
       d.counts.forEach(([trade,n],i)=>{
-        const cost=red.includes(trade)?'안전강화비':'돌관비',excluded=cost==='돌관비'&&d.shift==='주간';
-        const slotId=[trade,d.shift,d.side].join('|'),info=team.slots[slotId]||team.night?.[slotId];
+        const cost=red.includes(trade)?'안전강화비':'돌관비',excluded=false;
+        const began=d.side==='퇴근'?starts.get(keyOf(p.day,p.team,p.sender))||'':'';
+        const paired=began&&began!==d.shift?team.slots[[trade,began,'퇴근'].join('|')]:null;
+        const cross=paired?.exit===d.shift;
+        const slotId=[trade,d.shift,d.side].join('|');
+        let info=cross?paired:team.slots[slotId]||team.night?.[slotId];
+        // 퇴근 칸의 표기가 이 사진의 근무와 다르면 그 칸에는 넣지 않는다.
+        if(!cross&&info?.exit&&info.exit!==d.shift)info=undefined;
         let note=[p.reportMode==='직접 입력'?'본문 직접 입력 · '+messageLabel(p):p.reportMode==='카톡 보고'?'카톡 보고 · '+messageLabel(p):p.reportMode==='관리자 지정'?'근무 직접 지정':p.reportMode==='사진 시각'?'사진 시각으로 분류':p.reportMode==='카톡 본문'?'카톡 본문 · '+p.reportLabel:'',p.exitStart?d.shift+' 퇴근 '+windowText(p.exitStart,p.targetTime):p.targetTime?d.shift+' '+sideName(d.side)+' '+p.targetTime+' 기준 '+p.timeDelta:'',p.override?'관리자 확인':''].filter(Boolean),target='',slot='',data_cell='';
+        if(cross)note.push(began+' 출근자의 '+d.shift+' 퇴근 칸');
         if(excluded)note.push('돌관비 주간 증빙 제외');
         else {
           const k=keyOf(d.day,d.team,info?.slot);
@@ -3294,8 +3314,9 @@ async function arrange(plans,settings,progress){
           target,slot,data_cell,fileCount:n,nightTrades:info?.extended?team.trades:null,actual:target?file.name:'',approved:null,note:note.join(' / ')};
         items.push(it);
         if(!target)return;
-        const k=keyOf(d.day,d.team,trade,d.shift);
-        if(!check.has(k))check.set(k,{label:[d.day,d.team,trade,d.shift].join(' · '),arr:[],dep:[],items:[]});
+        const row=cross?began:d.shift;
+        const k=keyOf(d.day,d.team,trade,row);
+        if(!check.has(k))check.set(k,{label:[d.day,d.team,trade,row].join(' · '),arr:[],dep:[],items:[]});
         const g=check.get(k);g.items.push(it);g[d.side==='출근'?'arr':'dep'].push(n);
       });
     }catch(e){items.push(failed(p,'사진 삽입 · '+e.message+' · 사진과 인원 부분 초기화'))}
@@ -4215,7 +4236,9 @@ function manualFeedback(){
    if(wholeChat()){
     const {entries,blocked,excluded}=data;
     showExtract(entries,blocked);
-    if(!entries.length){$('applyManual').disabled=true;return manualNote('인식한 보고가 없습니다. 근무명과 시작·출근 또는 종료·마무리·퇴근을 함께 적어 주세요.',true)}
+    if(!entries.length&&!blocked.length){$('applyManual').disabled=true;return manualNote('인식한 보고가 없습니다. 근무명과 시작·출근 또는 종료·마무리·퇴근을 함께 적어 주세요.',true)}
+    // 근무명이 빠진 보고는 막지 않고 적용한다. 사진 시각만으로 확정하지 않으며, 제4부에서 검토 필요로 표시해 담당자가 확인한다.
+    if(!entries.length)return manualNote(prefix+'확인할 보고 '+blocked.length+'건 · '+blocked[0].issue+' 적용하면 제4부에서 검토 필요로 표시하며, ‘확인’에서 근무와 출퇴근을 지정할 수 있습니다.',true);
     const senders=uniq(entries.map(r=>r.sender)).length;
     const notice=state.messages.some(m=>m.body)?' · 같은 발신자·날짜의 파일 보고를 대체합니다.':'';
     const override=state.written.size||state.replacements.size?' · 보고 순서와 사진별 수정값이 우선합니다.':'';
@@ -4306,7 +4329,7 @@ function saveManual(remove=false){
    selectManualMode(manualPhotoMode,manualFile);
  }else{
    const data=checkManual();
-   if(wholeChat())test(data.entries.length,'인식한 보고가 없습니다. [발신자] [시간대] 근무명 + 출퇴근 구분을 확인하세요.');
+   if(wholeChat())test(data.entries.length||data.blocked.length,'인식한 보고가 없습니다. [발신자] [시간대] 근무명 + 출퇴근 구분을 확인하세요.');
    rememberEdit('본문 수정');
    if(manualPhotoMode){replacements.set(manualFile,data.text);note='선택한 사진에 본문을 적용했습니다.'}
    else if(manualEditKey){
@@ -4351,13 +4374,13 @@ function applyPendingChat(){
  if(!hasManualDraft())return;
  try{saveManual()}
  catch(e){
-   if(!state.messages.some(m=>m.body)&&!manualCount()&&!state.rows.some(r=>r.manualReport))throw e;
+   if(!state.messages.some(m=>m.body)&&!manualCount()&&!state.pasteData&&!state.rows.some(r=>r.manualReport))throw e;
    manualNote('입력 미적용 · 기존 보고로 진행합니다. '+e.message,true);
  }
 }
 function ensureReportInput(){
  applyPendingChat();
- test(state.messages.some(m=>m.body)||manualCount()||state.rows.some(r=>r.manualReport),
+ test(state.messages.some(m=>m.body)||manualCount()||state.pasteData||state.rows.some(r=>r.manualReport),
   '대화 파일을 선택하거나 수동 작업에 카톡 본문을 붙여넣으세요. 한 가지 방법만 사용해도 됩니다.');
 }
 function bindFiles(){
