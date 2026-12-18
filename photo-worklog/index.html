@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cIs95ojJVLq5+CbZZIMoyEB8htJXIEtHyLUDw9kbOHM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-89E6VpllSIvUwzlCI7Oqtm7v57UIfNKxKP/3dkcEl3c='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -1592,9 +1592,9 @@ function bodyResolver(rows,settings) {
       const count = Object.keys(team.slots).length;
       if (count) { teams[name] = team; quantity += count; }
     }
-    need(Object.keys(teams).length === 22 && quantity === 328,
-      '평일 REV1 양식의 표시 팀 22개와 사진 칸 328개를 확인할 수 없습니다. 원본 파일을 선택해 주세요.');
-    return {teams, dt};
+    need(Object.keys(teams).length === 22 && [328,336].includes(quantity),
+      '평일 REV1 양식의 표시 팀 22개와 사진 칸 328개 또는 336개를 확인해 주세요.');
+    return {teams, dt, quantity};
   };
 })();
 
@@ -6112,7 +6112,7 @@ async function importSecond(kind,files){
    test(files.length===1,'엑셀 양식 한 개를 선택해 주세요.');
    status2('양식의 시트, 사진 칸과 갑지 연결을 확인하고 있습니다.');
    const meta=await readTemplate(files[0]);state.book=files[0];state.templates=meta;
-   status2('평일 REV1 원본을 확인했습니다. 표시 팀 22개, 사진 칸 328개입니다.');
+   status2('평일 REV1 원본을 확인했습니다. 표시 팀 '+Object.keys(meta.teams).length+'개, 사진 칸 '+meta.quantity+'개입니다.');
   }else{
    state.second=null;state.incoming=[];state.dayBlock='';state.dataWarnings=[];state.sheetMap.clear();
    status2('다시 올린 사진의 파일명과 내용을 대조하고 있습니다.');
