@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-JbPzufE70rDrxN+IvkmFuwq41dfRLaXsziXQqrfTVks='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cIs95ojJVLq5+CbZZIMoyEB8htJXIEtHyLUDw9kbOHM='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -2325,8 +2325,10 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
   function summary(teams,counts,dayLabel,conflicts) {
     const rows=[];
     for (const [team,trades] of teams) for (const trade of COST.keys()) if (trades.has(trade)) rows.push([team,trade]);
-    const last=15+rows.length;
-    const s=new Sheet([16,27,15,11,11,11,11,11],Math.max(16,last),'summary');
+    // 직종별 표 뒤에 빈 행, 팀별 제목, 열 머리글을 한 행씩 둔다.
+    const summaryEnd=5+COST.size, firstDetail=summaryEnd+4;
+    const last=firstDetail+Math.max(1,rows.length)-1;
+    const s=new Sheet([16,27,15,11,11,11,11,11],last,'summary');
     s.row(1,40);s.cell('A','돌관비 · 안전강화비 증빙 인원',50,'H');
     s.row(2,26);s.cell('A','작업일  '+dayLabel+'    ·    단위  명    ·    출근과 퇴근은 같은 근무로 한 번만 집계',1,'H');
     s.row(3,23);s.cell('A','빈칸은 미확정, 0은 확정된 0명, －는 증빙 제외입니다.  '+
@@ -2344,18 +2346,18 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
         if (cost==='돌관비' && shift==='주간') { s.cell(col,'－');return; }
         const values=Array.from(teams.keys(),team=>counts.get(key(team,trade,shift))).filter(Number.isInteger);
         if (!values.length) { s.cell(col);return; }
-        const formula='SUMIF($C$16:$C$'+last+',$C'+n+','+col+'$16:'+col+'$'+last+')';
+        const formula='SUMIF($C$'+firstDetail+':$C$'+last+',$C'+n+','+col+'$'+firstDetail+':'+col+'$'+last+')';
         s.cell(col,values.reduce((a,b)=>a+b,0),28,'',formula);
       });
     }
-    s.row(13,9);header(14,'02   팀별 세부 확정 인원');
+    s.row(summaryEnd+1,9);header(summaryEnd+2,'02   팀별 세부 확정 인원');
     rows.forEach(([team,trade],i)=>{
       const cost=COST.get(trade);
-      s.row(i+16);s.cell('A',cost);s.cell('B',team);s.cell('C',trade);
+      s.row(firstDetail+i);s.cell('A',cost);s.cell('B',team);s.cell('C',trade);
       SHIFTS.forEach((shift,j)=>s.cell(COLS[j+3],cost==='돌관비' && shift==='주간'?'－':counts.get(key(team,trade,shift))));
     });
-    if (!rows.length) {s.row(16);s.cell('A','증빙 대상 근무가 없습니다.',21,'H');}
-    return s.finish(rows.length?'A15:H'+last:'');
+    if (!rows.length) {s.row(firstDetail);s.cell('A','증빙 대상 근무가 없습니다.',21,'H');}
+    return s.finish(rows.length?'A'+(firstDetail-1)+':H'+last:'');
   }
 
   window.positionExtras=function(extras) {
