@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KRjg8gJMd6jW3M5tED1JpZ2zRresc03tMyXLFq4RCR4='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BBEkmsaKS64CRDCDvYMhEr/gznYZHBc1rRsDSurXkBs='; style-src 'unsafe-inline'; img-src blob: data:; connect-src https:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#006357">
 <meta name="robots" content="noindex,nofollow,noarchive">
@@ -536,6 +536,7 @@ dialog.splitPhoto{width:min(860px,96vw);max-height:92dvh;overscroll-behavior:con
 <section id="classify"><div class="row sectionHead"><h2><span>제4부</span>2차 결과 <small>사진 분류</small></h2><div class="flex"><button id="undoPhoto" class="outline" hidden>되돌리기</button><button id="photoZip" disabled><svg><use href="#download-ic"/></svg>2차 사진 ZIP 저장</button><button id="rebuild" class="outline" disabled>수정값 반영</button></div></div>
 <div class="panel"><div class="row stageIntro"><p class="fine">인원이 불확실한 사진은 파일명에 ‘검토필요’를 표시합니다. ‘확인’에서 사람별 직종과 인원을 검토한 뒤 ‘인원 확인 완료’를 선택하거나 사진을 제외하세요. 최근 수정은 최대 10건까지 되돌릴 수 있으며, 입력 파일을 변경하면 수정 이력이 초기화됩니다.</p><button class="small" id="firstLog" disabled>2차 기록 CSV</button></div><div id="byDay" hidden></div><div class="row"><div class="flex" id="resultMeta"></div><div class="flex" id="filters" hidden>
 <select id="auditFilter" aria-label="분류 상태 필터"><option value="">모든 상태</option></select><select id="dates" aria-label="촬영일 필터"></select><select id="dayFilter" aria-label="평일·휴일 필터"><option value="">평일·휴일 전체</option><option>평일</option><option>휴일</option></select><select id="teams" aria-label="팀 필터"></select><label class="check"><input type="checkbox" id="onlyErrors">검토·오류만</label></div></div>
+<div id="apiNotice" class="error" role="alert" hidden></div>
 <div id="reportStats" hidden></div><div id="photoAudit" hidden></div><div id="reportPairs" hidden></div><div id="preview" class="scroll"></div><div id="summary"></div>
 </div></section>
 <section id="output"><div class="row sectionHead"><h2><span>제5부</span>3차 작업 <small>같은 날짜 · 여러 팀 지원</small></h2><div class="flex"><button id="reset2" class="plain">3차 자료 비우기</button></div></div>
@@ -1816,14 +1817,19 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     xai:'grok-4.7', openrouter:'openai/gpt-5.4-mini', custom:''
   });
   const statusMessages = {
-    400:'API 키, 모델 ID와 이미지 입력 지원 여부를 확인해 주세요.',
+    400:'API 요청 형식 오류 · 모델 ID와 이미지 입력 지원 여부를 확인해 주세요.',
     401:'API 키 인증에 실패했습니다. 선택한 서비스에서 발급한 키인지 확인해 주세요.',
     402:'API 결제 설정과 잔액을 확인해 주세요.',
     403:'API 키 사용 제한과 모델 접근 권한을 확인해 주세요.',
     404:'사용 가능한 모델 ID와 요청 주소를 확인해 주세요.',
     413:'사진 크기가 API 요청 한도를 넘었습니다.',
     422:'이 모델의 이미지 입력과 JSON 출력 지원 여부를 확인해 주세요.',
-    429:'API 이용 한도, 결제 상태 또는 요청 빈도를 확인해 주세요.'
+    408:'API 요청 시간이 초과됐습니다. 잠시 후 다시 시도하세요.',
+    429:'API 요청이 제한됐습니다. 세부 원인은 확인할 수 없습니다. 제공사의 요청 빈도와 사용 한도를 확인하세요.',
+    500:'AI 제공사 내부 오류입니다. 잠시 후 다시 시도하세요.',
+    502:'AI 제공사와 통신하는 중 오류가 발생했습니다. 잠시 후 다시 시도하세요.',
+    503:'현재 AI 서비스를 이용할 수 없습니다. 잠시 후 다시 시도하세요.',
+    504:'AI 서비스의 응답 대기 시간이 초과됐습니다. 잠시 후 다시 시도하세요.'
   };
   function customURL(endpoint) {
     const err = new Error('인증 정보나 쿼리가 없는 HTTPS 요청 주소를 입력해 주세요.');
@@ -1881,7 +1887,7 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     return target.href;
   }
 
-  // 버튼을 눌렀을 때만 실행하는 조회다. 생성 요청, 사용자 자료, 오류 원문을 사용하지 않는다.
+  // 버튼을 눌렀을 때만 모델 또는 키 정보를 조회한다. 사진과 생성 요청은 보내지 않는다.
   async function probe(config,key,probeURL,signal) {
     const {provider,model}=config;
     const fail=keyProblem(provider,key);
@@ -1916,11 +1922,12 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
         402:'결제 설정이나 잔액을 확인하세요.',
         403:'조회 권한이 제한됩니다. 키 권한, 프로젝트 또는 사이트 제한을 확인하세요.',
         404:provider==='xai'||provider==='openrouter'?'키 정보 조회 경로를 확인할 수 없습니다.':'고급 설정의 모델 ID와 서비스에서 허용한 모델 또는 조회 주소를 확인하세요.',
-        429:'요청 횟수나 사용 한도에 도달했습니다. 한도와 잔액을 확인하고 잠시 후 다시 시도하세요.'
+        429:statusMessages[429]
       };
-      throw new Error((errors[response.status]||(response.status>=500?'제공사 응답 오류입니다. 잠시 후 다시 시도하세요.':'조회에 실패했습니다. 서비스 설정을 확인하세요.'))+' (HTTP '+response.status+')');
+      throw await httpFailure(response,provider,errors[response.status]||'조회에 실패했습니다. 서비스 설정을 확인하세요.');
     }
     const invalid=new Error('조회 결과를 확인할 수 없습니다. 제공사의 API 관리 화면에서 키 상태를 확인하세요.');
+    if(value?.error&&provider==='openai')throw openAIFailure(value.error,null)||invalid;
     if(!value||value.error)throw invalid;
     if(provider==='xai'){
       if(value.team_blocked||value.api_key_blocked||value.api_key_disabled)throw new Error('팀이나 키가 차단 또는 비활성화 상태입니다. Grok 콘솔에서 확인하세요.');
@@ -2027,28 +2034,80 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     return {headers,body};
   }
 
-  // 오류 응답은 제한된 크기에서 한도 소진 코드만 확인하고 원문을 전달하지 않는다.
-  async function quotaExhausted(response) {
+  // 오류 원문과 임의의 코드에는 키나 개인 정보가 들어갈 수 있다. 등록한 코드와 안내만 노출한다.
+  const openAIErrors=new Map([
+    ['credit_balance_exhausted','선불 크레딧 소진 · 키가 속한 조직의 API 결제(Billing)에서 잔액과 충전 내역을 확인하세요.'],
+    ['organization_usage_limit_exceeded','조직 사용 한도 도달 · OpenAI가 승인한 조직 사용 한도(Limits)를 확인하고 필요하면 상향을 요청하세요.'],
+    ['organization_spend_limit_exceeded','조직 지출 한도 도달 · 조직의 월 지출 한도와 초기화 시점을 확인하세요.'],
+    ['project_spend_limit_exceeded','프로젝트 지출 한도 도달 · 이 키가 속한 프로젝트의 월 지출 한도와 초기화 시점을 확인하세요.'],
+    ['api_key_spend_limit_exceeded','API 키 지출 한도 도달 · 프로젝트의 API Keys에서 해당 키의 월 지출 한도를 확인하세요.'],
+    ['rate_limit_exceeded','요청 빈도 또는 토큰 처리량 초과 · 잠시 기다린 뒤 요청 간격을 늘려 다시 시도하세요.'],
+    ['slow_down','요청 속도 조절 필요 · 잠시 기다린 뒤 요청 간격을 늘려 다시 시도하세요.'],
+    ['insufficient_quota','API 사용 가능량 부족 · 세부 원인을 확인할 수 없습니다. 키가 속한 조직의 결제 잔액과 조직·프로젝트·키별 한도를 확인하세요.'],
+    ['invalid_api_key','API 키 인증 실패 · OpenAI에서 발급한 전체 키와 폐기 여부를 확인하세요.'],
+    ['model_not_found','모델을 찾을 수 없거나 접근 권한이 없습니다. 모델 ID와 프로젝트 권한을 확인하세요.']
+  ]);
+  function apiFailure(message,status,code=''){
+    const details=[status?'HTTP '+status:'',code].filter(Boolean).join(' · ');
+    const err=new Error(message+(details?' ('+details+')':''));
+    err.apiCode=code;
+    err.stopBatch=!!code||[401,402,403,404,429,503].includes(status);
+    return err;
+  }
+  function openAIFailure(error,status){
+    // 결제 한도와 잔액 소진이 같은 type으로 전달되므로 구체적인 code를 우선한다.
+    const fields=[error?.code,error?.type].filter(c=>openAIErrors.has(c));
+    const code=fields.find(c=>c!=='insufficient_quota')||fields[0];
+    if(code){
+      let hint=openAIErrors.get(code);
+      if(code==='rate_limit_exceeded'){
+        if(error.type==='tokens')hint='토큰 처리량 초과 · 잠시 기다린 뒤 사진을 나눠서 판독하세요.';
+        if(error.type==='requests')hint='요청 횟수 초과 · 잠시 기다린 뒤 요청 간격을 늘려 다시 시도하세요.';
+      }
+      return apiFailure('OpenAI · '+hint,status,code);
+    }
+    if(status===429)return apiFailure('OpenAI · 요청 제한 · 세부 원인을 확인할 수 없습니다. 잠시 후에도 반복되면 API 사용량과 제한 설정을 확인하세요.',status);
+    return null;
+  }
+  async function readErrorCode(response){
     try {
-      const reader=response.body.getReader(), decoder=new TextDecoder();
-      let size=0, text='';
-      for (;;) {
+      const reader=response.body.getReader(),decoder=new TextDecoder();
+      let size=0,text='';
+      for(;;){
         const {value,done}=await reader.read();
         if(done)break;
         size+=value.byteLength;
-        if(size>65536){await reader.cancel();return false;}
+        if(size>65536){await reader.cancel();return null}
         text+=decoder.decode(value,{stream:true});
       }
-      const error=JSON.parse(text+decoder.decode())?.error;
-      return error?.code==='insufficient_quota'||error?.type==='insufficient_quota';
-    } catch { return false; }
+      return JSON.parse(text+decoder.decode())?.error;
+    }catch{return null}
+  }
+  async function httpFailure(response,provider,fallback){
+    const status=response.status;
+    let err;
+    if(provider==='openai'&&[400,401,402,403,404,429,503].includes(status))
+      err=openAIFailure(await readErrorCode(response),status);
+    if(!err){
+      const message=status>=500?(statusMessages[status]||'AI 제공사 응답 오류입니다. 잠시 후 다시 시도하세요.'):fallback;
+      err=apiFailure(message,status);
+    }
+    if((status===429||status===503)&&(!err.apiCode||['rate_limit_exceeded','slow_down'].includes(err.apiCode))){
+      const wait=response.headers?.get('Retry-After')?.trim();
+      if(wait){
+        const seconds=/^\d{1,9}$/.test(wait)?Number(wait):Math.ceil((Date.parse(wait)-Date.now())/1000);
+        if(Number.isSafeInteger(seconds)&&seconds>0&&seconds<=86400)
+          err.message+=' 최소 대기 시간은 '+seconds+'초입니다.';
+      }
+    }
+    return err;
   }
 
   async function request(config, key, image, instruction, shape) {
     const {headers,body}=packet(config,key,image,instruction,shape);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 180000);
-    let response, raw, quota=false;
+    let response, raw, failure;
     try {
       response = await fetch(config.url, {
         method:'POST', credentials:'omit', redirect:'error', cache:'no-store',
@@ -2056,19 +2115,17 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
         headers,body:JSON.stringify(body)
       });
       if (response.status===200) raw=await response.arrayBuffer();
-      else if(config.provider==='openai'&&response.status===429)quota=await quotaExhausted(response);
+      else {
+        const excelErrors={400:'AI 모델과 요청 형식을 확인하세요.',413:'자료가 너무 많습니다. 전송할 항목을 줄이세요.',422:'이 모델의 JSON 출력 지원 여부를 확인하세요.'};
+        failure=await httpFailure(response,config.provider,!image&&excelErrors[response.status]||statusMessages[response.status]||'AI 요청에 실패했습니다.');
+      }
     } catch {
       throw new Error(controller.signal.aborted?'AI 응답 시간이 초과됐습니다.':
         'AI에 연결하지 못했습니다. 인터넷 연결, 요청 주소와 브라우저 직접 호출 지원 여부를 확인해 주세요.');
     } finally {
       clearTimeout(timeout);
     }
-    // 서비스가 보낸 오류 원문에는 키 일부가 있을 수 있으므로 노출하지 않는다.
-    if(quota)throw new Error('OpenAI API 사용 한도가 부족합니다. API 결제 잔액과 사용 한도를 확인한 뒤 다시 실행하세요. (HTTP 429 · insufficient_quota)');
-    if(response.status!==200){
-      const excelErrors={400:'AI 모델과 요청 형식을 확인하세요.',413:'자료가 너무 많습니다. 전송할 항목을 줄이세요.',422:'이 모델의 JSON 출력 지원 여부를 확인하세요.'};
-      throw new Error((!image&&excelErrors[response.status]||statusMessages[response.status]||'AI 요청에 실패했습니다.')+' (HTTP '+response.status+')');
-    }
+    if(failure)throw failure;
     if(raw.byteLength>4*1024*1024) throw new Error('AI 응답이 제한 크기를 넘었습니다.');
     try {return JSON.parse(new TextDecoder().decode(raw));}
     catch {throw new Error('AI 응답 형식이 올바르지 않습니다.');}
@@ -2081,6 +2138,7 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
 
   function decodeAnswer(response,provider,forExcel=false) {
     const invalid=new Error(forExcel?'AI 엑셀 검토 응답이 완료되지 않았습니다.':'AI 사진 판독이 완료되지 않았습니다. 원본을 확인해 주세요.');
+    if(response?.error&&provider==='openai')throw openAIFailure(response.error,null)||invalid;
     if(!response||response.error)throw invalid;
     const joined=parts=>{
       if(!Array.isArray(parts))throw invalid;
@@ -2181,7 +2239,7 @@ head는 안전모나 모자의 주된 색입니다. 맨머리인 경우만 미�
     let second = first;
     if (double) {
       try { second = await once(file, key, config, true); }
-      catch (err) { return {...first, verified: false, reason: '2차 판독 실패 · ' + err.message}; }
+      catch (err) { return {...first,verified:false,retryNeeded:true,stopBatch:!!err.stopBatch,reason:'대조 판독 실패 · '+err.message}; }
       if (second.combined || second.document) return second;
     }
     const reason = review(first, second);
@@ -3481,7 +3539,7 @@ function renamePlan(rows,settings) {
     const mismatch=r.trade&&counts.length&&!counts.some(([j])=>j===r.trade);
     const repeated=r.hash&&hashes.get(r.hash).length>1;
     const photoHold=decision.reason||(repeated?'동일 사진 중복':mismatch?'파일명과 판독 직종 불일치':'');
-    let reason=r.error||(r.combined?'합본 의심 · 분할하거나 단일 사진인지 직접 확인하세요.':r.document?'서류 의심 · 원본을 확인하고 증빙 외 자료는 제외하세요.':'')||r.conflict||(!r.sender?'발신자 확인 필요':'')||
+    let reason=r.error||r.deferred||(r.combined?'합본 의심 · 분할하거나 단일 사진인지 직접 확인하세요.':r.document?'서류 의심 · 원본을 확인하고 증빙 외 자료는 제외하세요.':'')||r.conflict||(!r.sender?'발신자 확인 필요':'')||
       (!validDay(r.day)?'사진에 찍힌 연·월·일 확인 필요':'')||(!cal.kind?cal.reason:'')||(!hhmm(r.clock)?'사진에 찍힌 시각 확인 필요':'')||
       (r.prepDay&&r.prepDay!==r.day?'1차 촬영일 '+r.prepDay+'와 사진 날짜 '+r.day+' 불일치 · 1차 정보 또는 사진을 확인하세요.':'')||
       (r.prepSender&&r.prepSender!==r.sender?'1차 발신자와 현재 발신자가 다릅니다.':'')||
@@ -4439,8 +4497,9 @@ async function testConnection(){
   const message=await Vision.probe(config,raw,url,req.signal);
   if(req!==keyRequest)return;
   if(req.signal.aborted)throw new Error('조회 시간이 초과됐습니다. 잠시 후 다시 시도하세요.');
-  setTest('success','연결 성공 · '+message);
-  $('aiLink').textContent='사진 판독 설정 · '+services[provider].name+' · '+(provider==='custom'?'목록 확인':'연결 성공');
+  const checked=provider==='custom'?'모델 목록 조회 성공':services[provider].keyOnly?'키 상태 조회 성공':'모델 조회 성공';
+  setTest('success',checked+' · '+message);
+  $('aiLink').textContent='사진 판독 설정 · '+services[provider].name+' · '+checked;
  }catch(err){
   if(req===keyRequest){
     setTest('error','확인 필요 · '+err.message);
@@ -4822,12 +4881,29 @@ function aiCheck(){
 }
 const cacheId=(r,c)=>JSON.stringify([r.hash,c.readingId]);
 async function readPhoto(r,c){
+ r.deferred='';
  try{
- const result=await Vision.analyze(r.file,$('apiKey').value,c.model,c.double,c.provider,c.url);
- const data={day:result.date,clock:result.clock,people:result.people,combined:!!result.combined,document:!!result.document,verify:result.reason||'',error:'',analyzed:true};
- if(!data.verify.includes('insufficient_quota'))state.cache.set(cacheId(r,c),data);
- Object.assign(r,structuredClone(data));
- }catch(e){r.error=e.message;r.analyzed=false}
+  const result=await Vision.analyze(r.file,$('apiKey').value,c.model,c.double,c.provider,c.url);
+  // 대조 요청이 실패하면 첫 판독값은 수동 확인용으로만 남긴다. 재실행 시 새로 판독한다.
+  const data={day:result.date,clock:result.clock,people:result.people,combined:!!result.combined,document:!!result.document,
+    verify:result.reason||'',error:result.retryNeeded?result.reason:'',analyzed:!result.retryNeeded};
+  if(data.analyzed)state.cache.set(cacheId(r,c),data);
+  Object.assign(r,structuredClone(data));
+  return result.stopBatch?data.error:'';
+ }catch(e){
+  r.error=e.message;r.verify='';r.analyzed=false;
+  return e.stopBatch?r.error:'';
+ }
+}
+// 오류가 난 사진과 아직 호출하지 않은 사진을 구분한다. 중단 사유는 이번 실행에만 표시한다.
+function stopReading(task,cause,remaining){
+ let deferred=0;
+ for(const r of remaining){
+  if(r.analyzed||r.broken||r.skip||r.override)continue;
+  r.error='';r.verify='';r.deferred=task+'번째 작업에서 판독이 중단돼 미실행 · 원인 확인 후 2차 분류를 다시 시작하세요.';
+  deferred++;
+ }
+ return task+'번째 작업에서 판독 중단'+(deferred?' · 이후 '+deferred+'장 미실행':'')+' · '+cause;
 }
 function discover(){
  const names=uniq([...state.senders,...state.rows.map(r=>r.sender).filter(Boolean)]);
@@ -4902,37 +4978,35 @@ async function analyze(sample=null){
   // 설정이 다른 AI 판독값은 재사용하지 않는다. 관리자가 확정한 행은 보존한다.
   for(const r of state.rows){
    if(r.broken||r.skip||r.override)continue;
+   r.deferred='';
    const cached=state.cache.get(cacheId(r,selected));
    if(cached)Object.assign(r,structuredClone(cached));
-   else if(r.analyzed)Object.assign(r,{day:'',clock:'',combined:false,document:false,people:[],analyzed:false,verify:'',error:''});
+   else if(r.analyzed||r.error)Object.assign(r,{day:'',clock:'',combined:false,document:false,people:[],analyzed:false,verify:'',error:''});
   }
  }
  state.reports=[];state.plans=[];render();$('stop').hidden=!ai;
  // 1차 날짜·발신자·사진 순번으로 중간 보고가 확정되면 외부 사진 판독을 생략한다.
  const byReport=ai?bodyResolver(state.rows,{...settings(false),messages:state.messages,keywords:reportRules().keywords}):null;
+ const isMiddle=r=>byReport&&r.prepDay&&!r.manualReport&&byReport(r)?.mid;
+ let halt='',firstFailure='';
  for(const [i,r] of state.rows.entries()){
   if(r.broken||r.skip||r.override)continue;
-  if(byReport&&r.prepDay&&!r.manualReport&&byReport(r)?.mid)continue;
+  if(isMiddle(r))continue;
   if(sample){Object.assign(r,sample.readings[r.file.preparedMeta?.original||r.filename],{analyzed:true});continue}
   if(stop){if(!r.analyzed)r.verify='중지됨 · 미판독';continue}
   if(ai&&!r.analyzed){
    progress((i+1)+' / '+state.rows.length+'번째 작업 · 날짜, 시각, 복장 판독 중',i,state.rows.length);
-   if(state.cache.has(cacheId(r,selected)))Object.assign(r,structuredClone(state.cache.get(cacheId(r,selected))));
-   else await readPhoto(r,selected);
-   if(r.error)toast((i+1)+'번째 작업 · 오류 발생 · '+r.error);
-   if((r.error||r.verify||'').includes('insufficient_quota')){
-    const message=r.error||r.verify;
-    if(!r.error)r.analyzed=false;
-    for(const other of state.rows.slice(i+1))if(!other.analyzed&&!other.broken&&!other.skip&&!other.override)other.error='API 잔액 또는 한도 부족으로 미실행 · '+message;
+   const memo=state.cache.get(cacheId(r,selected));
+   if(memo){Object.assign(r,structuredClone(memo));continue}
+   const cause=await readPhoto(r,selected);
+   if(cause){
+    halt=stopReading(i+1,cause,state.rows.slice(i+1).filter(other=>!isMiddle(other)));
     break;
    }
-   if(r.error&&/HTTP (401|403|404)/.test(r.error)){
-    for(const other of state.rows.slice(i+1))if(!other.analyzed&&!other.broken&&!other.skip)other.error='API 설정 오류로 미실행 · '+r.error;
-    break;
-   }
+   if(r.error&&!firstFailure)firstFailure=(i+1)+'번째 작업 판독 실패 · '+r.error;
   }
  }
- $('stop').hidden=true;await processPlans();
+ $('stop').hidden=true;await processPlans(false,halt||firstFailure);
 }
 $('stop').onclick=()=>{stop=true;toast('현재 사진 판독 후 나머지는 보류합니다.')};
 $('analyze').onclick=()=>run(()=>analyze());
@@ -4963,7 +5037,7 @@ function makeReport(p,bundle=[],ready=false){
   extra:chosen.some(x=>x.target==='추가 증빙')};
 }
 const todo=r=>['오류 발생','검토 필요'].includes(r.result);
-async function processPlans(stay=false){
+async function processPlans(stay=false,readingIssue=''){
  if(state.loaded)await readPhotos();
  const config=settings();config.teams=null;
  config.messages=state.messages;config.keywords=reportRules().keywords;
@@ -4986,9 +5060,10 @@ async function processPlans(stay=false){
  const held=state.reports.filter(todo),count=state.plans.filter(p=>p.name).length;
  const middle=state.plans.filter(p=>p.middle&&!p.extraPhoto).length,extra=state.plans.filter(p=>p.extraPhoto).length;
  const msg='2차 · 전체 '+state.plans.length+'건 · 파일명 확정 '+count+'건'+(middle?' · 중간 사진 '+middle+'장 제외':'')+(extra?' · TBM '+extra+'장 제외':'')+' · 확인할 작업 '+held.length+'건'+(held.length?' ('+held[0].p.task+'번째 작업 '+held[0].result+(held.length>1?' 외 '+(held.length-1)+'건':'')+')':'');
- const stopped=state.plans.some(p=>(p.error||p.verify||'').includes('insufficient_quota'));
- const notice=stopped?'OpenAI API 잔액 또는 한도 부족으로 판독을 멈췄습니다. 결제 설정과 잔액을 확인한 후 다시 실행하세요. '+msg:msg;
- status(notice,stopped);toast(notice);if(!stay)go('classify');
+ const notice=readingIssue?readingIssue+' '+msg:msg;
+ $('apiNotice').textContent=readingIssue;
+ $('apiNotice').hidden=!readingIssue;
+ status(notice,!!readingIssue);toast(readingIssue||msg,readingIssue?8000:3800);if(!stay)go('classify');
 }
 function fillFilter(id,values,label){
  const old=$(id).value;$(id).innerHTML=option(uniq(values.filter(Boolean)).sort(),old,label);
@@ -5042,7 +5117,7 @@ function render(){
  const ps=state.plans,all=state.reports.length?state.reports:ps.map(p=>makeReport(p)),len=all.length;
  if(!state.reports.length&&len)state.reports=all;
  auditCheck(ps);
- if(!len)renderPairBox('reportPairs',null);
+ if(!len){$('apiNotice').hidden=true;$('apiNotice').textContent='';renderPairBox('reportPairs',null)}
  const reportStats=$('reportStats');
  reportStats.hidden=!len;
  const count=mode=>ps.filter(p=>!p.skip&&p.reportMode===mode&&p.shift&&p.side&&p.targetTime&&Math.abs(parseInt(p.timeDelta))<=CLOCK_MARGIN).length;
@@ -5546,25 +5621,28 @@ async function splitEntry(idx){
     return {...src,id:'split_'+src.id.slice(0,48)+'_'+order+'_'+hash.slice(0,12),file,hash,filename:file.name,order,
      splitDay:date(src),splitPart:i+1,splitAxis:axis,splitOrigin:src.splitOrigin||src.filename,
      analyzed:false,override:false,broken:false,combined:false,document:false,noReport:false,skip:false,countReview:'',duplicateCleared:false,similarRisk:false,
-     manualReport:false,manualShift:'',manualSide:'',shift:'',side:'',day:'',clock:'',people:[],verify:'분할 사진 · 촬영 일시와 인원을 확인하세요.',error:''};
+     manualReport:false,manualShift:'',manualSide:'',shift:'',side:'',day:'',clock:'',people:[],verify:'분할 사진 · 촬영 일시와 인원을 확인하세요.',error:'',deferred:''};
   }));
   rememberEdit('합본 분할');
   for(const r of peers)if(r.order>src.order)r.order++;
   state.photos.splice(sourceIndex,1,...files);state.rows.splice(idx,1,...children);
   state.replacements.delete(src.file);
   selectManualMode(false);bindFiles();
+  let halt='',firstFailure='';
   if(readAI){
    for(const [i,r] of children.entries()){
     progress('분할한 사진 '+(i+1)+' / 2 판독 중',i,2);
     const memo=state.cache.get(cacheId(r,selected));
-    if(memo)Object.assign(r,structuredClone(memo));else await readPhoto(r,selected);
-    if(/insufficient_quota|HTTP (401|403|404)/.test(r.error||r.verify||''))break;
+    if(memo){Object.assign(r,structuredClone(memo));continue}
+    const cause=await readPhoto(r,selected);
+    if(cause){halt=stopReading(idx+i+1,cause,children.slice(i+1));break}
+    if(r.error&&!firstFailure)firstFailure=(idx+i+1)+'번째 작업 판독 실패 · '+r.error;
    }
   }
   $('auditFilter').value='';$('onlyErrors').checked=false;
   for(const id of ['dates','teams','dayFilter'])$(id).value='';
-  await processPlans(true);
-  toast(axis+' 두 장으로 나눴습니다. 사진별 시각, 인원과 보고 순서를 확인하세요.',5600);
+  await processPlans(true,halt||firstFailure);
+  if(!halt&&!firstFailure)toast(axis+' 두 장으로 나눴습니다. 사진별 시각, 인원과 보고 순서를 확인하세요.',5600);
  });
 }
 
@@ -5632,7 +5710,9 @@ $('skip').onclick=()=>toggleExcluded(editorIndex);
 $('again').onclick=()=>{
  try{const selected=aiCheck(),r=state.rows[editorIndex];$('editor').close();run(async()=>{
   progress((editorIndex+1)+'번째 작업 · 다시 판독 중');
-  rememberEdit('다시 판독');r.override=false;r.skip=false;r.noReport=false;r.manualReport=false;r.countReview='';r.duplicateCleared=false;r.similarRisk=false;state.cache.delete(cacheId(r,selected));await readPhoto(r,selected);await processPlans(true);
+  rememberEdit('다시 판독');r.override=false;r.skip=false;r.noReport=false;r.manualReport=false;r.countReview='';r.duplicateCleared=false;r.similarRisk=false;state.cache.delete(cacheId(r,selected));
+  const cause=await readPhoto(r,selected);
+  await processPlans(true,cause?stopReading(editorIndex+1,cause,[]):r.error?(editorIndex+1)+'번째 작업 판독 실패 · '+r.error:'');
  })}catch(e){$('editError').textContent=e.message}
 };
 $('accept').onclick=()=>{
@@ -5656,7 +5736,7 @@ $('accept').onclick=()=>{
  
  if((source.document||source.combined)&&!confirm('이 파일이 단일 증빙사진임을 확인하셨나요? 의심 표시를 해제하고 입력한 값으로 대조합니다.'))return;
  rememberEdit('사진 수정');
- Object.assign(source,{sender,order,day,clock,countReview,duplicateCleared,similarRisk:false,document:false,combined:false,noReport:false,manualReport:!!(shift&&side),manualShift:shift,manualSide:side,trade:$('edJob').value,people,override:true,analyzed:true,skip:false,verify:'',error:'',conflict:''});
+ Object.assign(source,{sender,order,day,clock,countReview,duplicateCleared,similarRisk:false,document:false,combined:false,noReport:false,manualReport:!!(shift&&side),manualShift:shift,manualSide:side,trade:$('edJob').value,people,override:true,analyzed:true,skip:false,verify:'',error:'',deferred:'',conflict:''});
  if(!settings(false).map.has(sender)){if(!getMap().length)$('rowsMap').replaceChildren();mapAdd({sender})}
  applyUpdate();
  }catch(e){$('editError').textContent=e.message}
